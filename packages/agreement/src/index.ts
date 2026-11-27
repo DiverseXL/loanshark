@@ -35,8 +35,10 @@ export type {
   OfferEvaluation,
   OfferEvaluator,
   OfferRequest,
+  PartyWallets,
 } from "./offer-evaluator.js";
 export {
+  checkPartiesMatchWallets,
   evaluateOffer,
   LocalOfferEvaluator,
   MAX_UINT256,

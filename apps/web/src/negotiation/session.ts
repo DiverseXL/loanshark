@@ -424,7 +424,7 @@ export function evaluateIncomingOffer(
   const terms = toContractTerms(offer.terms);
   const evaluation = evaluateOffer(
     {
-      borrower: deps.localWEvm,
+      borrower: terms.borrower,
       token: request.token,
       principal: BigInt(request.principal),
       maxTotalCost: BigInt(request.maxTotalCost),
@@ -441,6 +441,7 @@ export function evaluateIncomingOffer(
       claimDeadline: terms.claimDeadline,
     },
     BigInt(now),
+    { borrowerW: request.borrowerW, lenderW: offer.lenderW },
   );
   return sessionOk({ eligible: evaluation.eligible, checks: evaluation.checks, terms });
 }

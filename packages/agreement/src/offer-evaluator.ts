@@ -13,6 +13,7 @@
 // A missing or malformed field makes the offer ineligible with a reason. Nothing
 // here throws for bad input.
 
+import { evmAddressOfBech32 } from "@loanshark/chain-client";
 import type { Terms } from "./terms.js";
 import { MAX_UINT64 } from "./terms.js";
 
@@ -63,9 +64,23 @@ export interface OfferEvaluation {
   checks: EvaluationCheck[];
 }
 
+/**
+ * The wallet (W, `qor1`) addresses behind the request and the offer. They are
+ * proven against the `0x` addresses in the contract terms, not assumed.
+ */
+export interface PartyWallets {
+  readonly borrowerW: string;
+  readonly lenderW: string;
+}
+
 /** A backend contract. The local implementation is the only one that exists. */
 export interface OfferEvaluator {
-  evaluate(request: OfferRequest, offer: Offer, now: bigint): OfferEvaluation;
+  evaluate(
+    request: OfferRequest,
+    offer: Offer,
+    now: bigint,
+    wallets?: PartyWallets,
+  ): OfferEvaluation;
 }
 
 const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
@@ -164,10 +179,63 @@ function shapeChecks(request: OfferRequest, offer: Offer, now: unknown): Evaluat
 const sameAddress = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
+ * Proves that the request's and offer's `qor1` wallet addresses decode to
+ * exactly the `0x` borrower and lender in the contract terms. A malformed
+ * address or a mismatch fails closed and names both values. This is the
+ * `parties_match_wallets` check in ADR-0020 decision 6.
+ */
+export function checkPartiesMatchWallets(
+  wallets: PartyWallets,
+  borrower: string,
+  lender: string,
+): EvaluationCheck {
+  const borrowerDecoded = evmAddressOfBech32(wallets.borrowerW);
+  const lenderDecoded = evmAddressOfBech32(wallets.lenderW);
+
+  if (!borrowerDecoded.ok) {
+    return check(
+      "parties_match_wallets",
+      false,
+      `borrowerW decodes to ${borrower}`,
+      `${wallets.borrowerW}: ${borrowerDecoded.message}`,
+      "The request names its borrower by a qor1 address that does not decode, so it cannot be proven to be the borrower in the contract terms.",
+    );
+  }
+  if (!lenderDecoded.ok) {
+    return check(
+      "parties_match_wallets",
+      false,
+      `lenderW decodes to ${lender}`,
+      `${wallets.lenderW}: ${lenderDecoded.message}`,
+      "The offer names its lender by a qor1 address that does not decode, so it cannot be proven to be the lender in the contract terms.",
+    );
+  }
+
+  const borrowerMatches = sameAddress(borrowerDecoded.address, borrower);
+  const lenderMatches = sameAddress(lenderDecoded.address, lender);
+  return check(
+    "parties_match_wallets",
+    borrowerMatches && lenderMatches,
+    `borrowerW decodes to ${borrower} and lenderW decodes to ${lender}`,
+    `borrowerW ${wallets.borrowerW} decodes to ${borrowerDecoded.address}; lenderW ${wallets.lenderW} decodes to ${lenderDecoded.address}`,
+    borrowerMatches && lenderMatches
+      ? "The qor1 wallet addresses decode to exactly the borrower and lender in the contract terms."
+      : `The wallets do not match the contract terms: the borrower is ${borrower} and the lender is ${lender}.`,
+  );
+}
+
+/**
  * Evaluates one offer against one request at a given time.
  * Deterministic: the same inputs always produce the same checks in the same order.
+ * When `wallets` is supplied the party-consistency check is appended; the app
+ * always supplies it, and propose and fund are refused without it.
  */
-export function evaluateOffer(request: OfferRequest, offer: Offer, now: bigint): OfferEvaluation {
+export function evaluateOffer(
+  request: OfferRequest,
+  offer: Offer,
+  now: bigint,
+  wallets?: PartyWallets,
+): OfferEvaluation {
   const checks: EvaluationCheck[] = [...shapeChecks(request, offer, now)];
 
   // Order below follows the contract's `_validateTerms`, so a reader can map a
@@ -315,6 +383,10 @@ export function evaluateOffer(request: OfferRequest, offer: Offer, now: bigint):
           : "The offer is already past due at the evaluation time.",
       ),
     );
+  }
+
+  if (wallets !== undefined) {
+    checks.push(checkPartiesMatchWallets(wallets, request.borrower, offer.lender));
   }
 
   return { eligible: checks.every((item) => item.pass), checks };
