@@ -85,6 +85,16 @@ export function requireDecimal(
   return { value };
 }
 
+/** True when the text holds a C0 control character other than LF, or DEL. */
+function hasForbiddenControlCharacter(value: string): boolean {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    if (codePoint === 0x0a) continue;
+    if (codePoint <= 0x1f || codePoint === 0x7f) return true;
+  }
+  return false;
+}
+
 export function requireText(
   value: unknown,
   field: string,
@@ -97,7 +107,7 @@ export function requireText(
     return { error: error(field, "too-long", `${field} is longer than ${maxLength} characters`) };
   }
   // Control characters other than LF would shift a rendered layout.
-  if (/[\u0000-\u0009\u000b-\u001f\u007f]/.test(value)) {
+  if (hasForbiddenControlCharacter(value)) {
     return { error: error(field, "bad-format", `${field} contains a control character`) };
   }
   return { value };

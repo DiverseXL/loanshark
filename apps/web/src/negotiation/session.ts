@@ -533,7 +533,7 @@ export async function publishBinding(
     issuedAt: new Date(deps.now() * 1000),
   });
   const walletSignature = await deps.walletSigner.sign(bindingStatementBytes(fields));
-  let statement;
+  let statement: ReturnType<typeof signBindingStatement>;
   try {
     statement = signBindingStatement({
       fields,
