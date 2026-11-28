@@ -1,0 +1,30 @@
+/*
+ * Self-hosted latin subsets only, from the exact-pinned Fontsource packages.
+ * Only the woff2 file for each weight is referenced, so the build emits three
+ * font assets and the CSP needs no data: URI and no remote font host. Both
+ * families are SIL OFL-1.1; see THIRD_PARTY_NOTICES.md.
+ */
+@font-face {
+  font-family: "Major Mono Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/major-mono-display/files/major-mono-display-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}

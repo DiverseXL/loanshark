@@ -220,6 +220,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/jetbrains-mono':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/major-mono-display':
+        specifier: 5.3.0
+        version: 5.3.0
       '@loanshark/agreement':
         specifier: workspace:*
         version: link:../../packages/agreement
@@ -296,6 +302,8 @@ importers:
       viem:
         specifier: 2.57.11
         version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
+
+  packages/ascii-sharks: {}
 
   packages/chain-client:
     dependencies:
@@ -837,6 +845,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/jetbrains-mono@5.3.0':
+    resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
+
+  '@fontsource/major-mono-display@5.3.0':
+    resolution: {integrity: sha512-l7iMdIbp7S6WGrqnfJNZ4BQ1ERvnGwILh+hNG1QHksQ8c+JVFIyROjGu9naOlNW0XMn8Ykx7tL4lNe4ETwFXGw==}
 
   '@jest/diff-sequences@30.5.0':
     resolution: {integrity: sha512-OsqBjHXCn8cadasoAZBP6nWYvMsRhpMzGXTpxJ5aO04NlbdhIz+FVe3q49l0AwVhsz/cEmIpBes6gAFl1/dWQg==}
@@ -2268,6 +2282,10 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
     optionalDependencies:
       '@noble/hashes': 2.4.0
+
+  '@fontsource/jetbrains-mono@5.3.0': {}
+
+  '@fontsource/major-mono-display@5.3.0': {}
 
   '@jest/diff-sequences@30.5.0': {}
 

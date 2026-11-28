@@ -30,6 +30,9 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: false,
+    // Fonts must be files: the CSP allows font-src 'self' and no data: URI.
+    // Zero also keeps any future asset from silently becoming an inline URI.
+    assetsInlineLimit: 0,
   },
   server: {
     port: 5173,

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "./fonts.css";
 import "./app.css";
 
 // Browser-only entry point. Nothing is rendered on a server and no key material

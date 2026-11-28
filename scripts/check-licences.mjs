@@ -21,16 +21,22 @@ const ALLOWED = new Set([
   "Apache-2.0",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  "BlueOak-1.0.0",
   "CC-BY-4.0",
   "CC0-1.0",
   "ISC",
   "MIT",
   "MIT OR Apache-2.0",
   "MPL-2.0",
+  "OFL-1.1",
   "Unlicense",
 ]);
 
 const NOTES = new Map([
+  [
+    "BlueOak-1.0.0",
+    "permissive model licence (Blue Oak Council): lru-cache is an indirect build/runtime dependency; no attribution or source-release condition",
+  ],
   [
     "CC-BY-4.0",
     "attribution required: caniuse-lite data is used at build time and credited in README.md",
@@ -38,6 +44,10 @@ const NOTES = new Map([
   [
     "MPL-2.0",
     "weak copyleft: lightningcss is used unmodified as build tooling; no files are patched",
+  ],
+  [
+    "OFL-1.1",
+    "font files only: Major Mono Display and JetBrains Mono are self-hosted unmodified; the licence allows bundling, requires the notice and forbids selling the fonts alone (see THIRD_PARTY_NOTICES.md)",
   ],
 ]);
 
