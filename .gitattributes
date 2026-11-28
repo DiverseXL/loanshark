@@ -9,6 +9,13 @@
 # each .meta.json no longer describes the checked-out file.
 fixtures/** -text
 
+# The vendored ascii-sharks source is a byte-for-byte copy of an upstream
+# commit. Converting its line endings would make the recorded SHA-256 describe a
+# file that is not the one checked out, and would grow the diff against
+# upstream. VENDORED.md is the record of those hashes.
+packages/ascii-sharks/src/** -text -eol
+packages/ascii-sharks/LICENSE -text -eol
+
 # Binary assets are never converted.
 *.png binary
 *.jpg binary

@@ -13,7 +13,14 @@
       "**/*.json",
       "!**/dist",
       "!**/coverage",
-      "!fixtures"
+      "!fixtures",
+      // Vendored upstream source keeps its own formatting and lint state so the
+      // diff against the pinned commit stays empty. See VENDORED.md; the copy
+      // is checked by its own tsconfig and by a static pattern scan instead.
+      // Vendored upstream source keeps its own formatting and lint state so the
+      // diff against the pinned commit stays empty. See VENDORED.md; the copy
+      // is checked by its own tsconfig and by a static pattern scan instead.
+      "!packages/ascii-sharks/src"
     ]
   },
   "formatter": {

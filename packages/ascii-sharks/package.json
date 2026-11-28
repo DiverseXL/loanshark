@@ -1,0 +1,14 @@
+{
+  "name": "@loanshark/ascii-sharks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vendored ascii-sharks engine (MIT). Unmodified upstream source; see VENDORED.md.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
