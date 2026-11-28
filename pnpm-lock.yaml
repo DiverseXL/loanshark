@@ -226,6 +226,9 @@ importers:
       '@loanshark/chain-client':
         specifier: workspace:*
         version: link:../../packages/chain-client
+      '@loanshark/loan-controller':
+        specifier: workspace:*
+        version: link:../../packages/loan-controller
       '@loanshark/negotiation':
         specifier: workspace:*
         version: link:../../packages/negotiation
@@ -247,6 +250,9 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      viem:
+        specifier: 2.57.11
+        version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
     devDependencies:
       '@loanshark/api':
         specifier: workspace:*
@@ -309,6 +315,9 @@ importers:
       '@loanshark/agreement':
         specifier: workspace:*
         version: link:../agreement
+      '@loanshark/loan-controller':
+        specifier: workspace:*
+        version: link:../loan-controller
       '@loanshark/preflight':
         specifier: workspace:*
         version: link:../preflight
@@ -321,12 +330,40 @@ importers:
       '@nomicfoundation/hardhat-viem':
         specifier: 3.1.0
         version: 3.1.0(hardhat@3.22.0)(viem@2.57.11(typescript@5.9.3)(zod@3.25.76))
+      '@scure/base':
+        specifier: 2.4.0
+        version: 2.4.0
       hardhat:
         specifier: 3.22.0
         version: 3.22.0
       viem:
         specifier: 2.57.11
         version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
+
+  packages/loan-controller:
+    dependencies:
+      '@loanshark/agreement':
+        specifier: workspace:*
+        version: link:../agreement
+      '@loanshark/chain-client':
+        specifier: workspace:*
+        version: link:../chain-client
+      '@loanshark/preflight':
+        specifier: workspace:*
+        version: link:../preflight
+      viem:
+        specifier: 2.57.11
+        version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.6
+        version: 26.6.6
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@26.6.6)(lightningcss@1.33.0)(tsx@4.23.15))
 
   packages/negotiation:
     dependencies:

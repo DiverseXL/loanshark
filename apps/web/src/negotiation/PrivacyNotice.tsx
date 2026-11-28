@@ -7,7 +7,7 @@ export function PrivacyNotice({ action }: { action: FootprintActionId }) {
   const footprint = FOOTPRINTS[action];
   return (
     <details className="raw">
-      <summary>What this action encrypts, exposes and makes public</summary>
+      <summary>For “{footprint.label}”: what it encrypts, exposes and makes public</summary>
       <h4>Encrypted off-chain</h4>
       <ul className="result-list">
         {footprint.encryptedOffChain.map((item) => (

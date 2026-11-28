@@ -1,0 +1,31 @@
+{
+  "name": "@loanshark/loan-controller",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript loan controller for LOANSHARK: every money action behind an injected EIP-1193 provider.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@loanshark/agreement": "workspace:*",
+    "@loanshark/chain-client": "workspace:*",
+    "@loanshark/preflight": "workspace:*",
+    "viem": "2.57.11"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  }
+}

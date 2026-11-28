@@ -4,6 +4,34 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 11: loan controller, money flows and the dashboard shell
+
+Added:
+
+- `packages/loan-controller`: a pure TypeScript controller behind an injected EIP-1193 provider. Typed actions for read, propose, exact approve, fund, claim, repay, withdraw, cancel, expire, refund and mark-default; the ADR-0009 account guard; the existing preflight; one send; a bounded receipt poll; and a contract read-back that must show the expected state. A rejection preserves the wallet's exact error and is never retried. ADR-0020.
+- The C11 fund gate: the recomputed commitment must equal the loan id, the contract's `commitmentOf(terms)` must equal it too, and `termsOf` must match the signed terms field by field. A one-field change is refused and nothing is sent.
+- `propose` requires two verified confirmations, and both `qor1` wallets must decode to the contract's parties (`parties_match_wallets`).
+- `packages/contracts/test/loan-controller.test.ts`: 14 tests, 10 on the real in-process Hardhat network (full lifecycle, exact approvals, partial and final repayment, withdraw, and every negative gate) and 4 MOCK-provider fault cases (rejection, revert, timeout, RPC failure). `packages/loan-controller/test/unit.test.ts`: 9 pure tests.
+- `apps/web`: hash routing (`#/`, `#/setup`, `#/loans`, `#/loans/:id`, `#/diagnostics`), a top bar with the testnet badge, account, chain and identity guard, a lazily loaded loan area, role detection from the wallet, status chips, a lifecycle stepper, a next-action card, a money panel with approximate countdowns, a transaction list, an evidence export, and UNKNOWN states when a data source fails. Plain CSS in the dark navy and teal palette.
+- `apps/web/test/loan-area.test.tsx`: 11 MOCK controller and MOCK wallet tests. `apps/web/test/hygiene.test.ts` gains the narrowed transaction rule and the explorer deep-link rule.
+- `scripts/write-deployment-config.mjs`: owner-run and read-only; checks chain 9800, runs the existing verifier, and writes `apps/web/public/deployment.json` with symbol and decimals read from the chain only if every check passes.
+- `docs/evidence/phase-11-explorer-links.md`: the verified explorer routes and why no EVM deep link is constructed.
+- `docs/evidence/phase-11-owner-run.md`: a blank OWNER-SUPPLIED template for the live loan.
+- `FINDINGS.md`: ten findings with evidence paths.
+
+Changed:
+
+- `packages/preflight` and `packages/privacy-footprint` gain `expire` and `markDefault` coverage, so the P2 actions use the same read-only checks.
+- `apps/web` is routed by hash instead of tabs; the borrower and lender negotiation screens now live inside the loan view.
+- The seal panel is no longer numbered inside the diagnostics list, and each privacy toggle names the action it describes.
+- The bundle budget applies to the entry chunk (579,604 bytes) with a 900 KiB total cap; the change and the measured sizes are in ADR-0020 decision 10.
+- README, acceptance matrix, threat model, privacy footprint, evidence index and submission notes are updated for Step 11.
+
+Not built:
+
+- No deployment, no live transaction and no browser run. Every money button is disabled while `settlement` is null.
+- The landing page is a placeholder; Step 12 fills it.
+
 ### Step 11a: the coin-60 account, the account guard and the coin-60 signature
 
 Added:

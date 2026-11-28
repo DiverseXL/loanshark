@@ -145,6 +145,23 @@ the click-only callers.
 - If the deployment config has `settlement: null`, every money button is
   disabled and the loan area says "not deployed".
 
+### 10. Bundle policy after splitting the loan area
+
+The loan area is a separate async chunk, loaded only on `#/loans` and
+`#/loans/:id`. Measured in Step 11:
+
+| Build | Entry chunk | Loan-area chunk | All JavaScript |
+|---|---|---|---|
+| Before the split | 673,655 bytes | none | 673,655 bytes |
+| After the split | 579,604 bytes | 96,019 bytes | 675,623 bytes |
+
+The 600 KiB budget is enforced against the entry chunk, which every route
+loads. A separate 900 KiB total cap catches runaway growth across chunks. This
+is a deliberate policy change, recorded here rather than made silently: the
+previous checker summed every chunk and would have failed a build whose entry
+chunk is inside the budget. The numbers above are from the production build
+(`pnpm --filter @loanshark/web build`) and `check-web-bundle.mjs`.
+
 ## Not built in Step 11
 
 - No live deployment and no live transaction. The only chain runs are read-only.

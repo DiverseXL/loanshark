@@ -167,7 +167,7 @@ export function SealPanel({
   return (
     <section className="panel" aria-labelledby="panel-seal">
       <div className="panel-head">
-        <h2 id="panel-seal">6. Seal account (app-held, memory only)</h2>
+        <h2 id="panel-seal">Seal account (app-held, memory only)</h2>
         <span className="badge pending">
           {hasStoredVault
             ? vaultManager.isUnlocked()

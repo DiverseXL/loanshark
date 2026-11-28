@@ -35,3 +35,62 @@ Every status is `PENDING`. A row is only DONE when the artefact exists and the c
 ## Not a submission requirement
 
 The Q-Day Drill on 18 November 2026 is a separate award. Registration closed on 17 November 2026 at 23:59 UTC and required registering the drill account's classical (ECDSA) private key with the organiser. This project has not registered, no key material was requested or handled, and nothing is deployed (M0-6). Treat it as out of scope unless the owner says otherwise.
+
+## The organiser's process, recorded
+
+These points come from the fetched rules and start pages (source-lock claims 45
+to 56) and are the process this repository is prepared for:
+
+- There is no submit button. At the deadline the project becomes read only and
+  that version is the one checked.
+- Checks run from 3 to 5 December 2026, after the 2 December 2026 23:59 UTC
+  deadline.
+- Kits are verified from the repository's dependency files; network features are
+  verified from the chain, not from a screenshot or a description.
+- A tick must be real. Ticking a kit or feature the code does not use is a false
+  claim, and this project treats it as one.
+- The QoreChain Build GitHub App must be installed on the public repository so
+  its commits appear in the feed.
+
+## Kits: what may be ticked
+
+From `package.json` files in this repository (exact pins, not memory):
+
+| Kit | Where the dependency or use is | Decision |
+|---|---|---|
+| QoreSeal | `@qorechain/qoreseal` 0.1.0 in the root `package.json`; `packages/qoreseal-adapter` | TICK NOW |
+| QoreSign | `@qorechain/qoresign` 0.2.0 in the root `package.json`; `packages/chain-client`, `packages/seal-account` | TICK NOW |
+| QoreX | No npm package. `apps/web/src/wallet` talks to the injected `window.qorex.native` and the EIP-6963 provider | TICK NOW, as the wallet the app is built for. Do not claim a `wallet-adapter` dependency: it is not installed; the adapter source was read only. |
+| QoreChain SDK | Not installed and not used | DO NOT TICK |
+| CosmWasm | No Rust contract or CosmWasm dependency in this repository | DO NOT TICK |
+| SVM | No SVM dependency and no SVM call | DO NOT TICK |
+| Hardhat | `packages/contracts` devDependency 3.22.0 | TICK NOW |
+| viem | 2.57.11, used by the agreement, preflight, controller and web app | TICK NOW |
+| OpenZeppelin Contracts | 5.6.1 in `packages/contracts` | TICK NOW |
+| React | 19.3.1 in `apps/web` | TICK NOW |
+| Vite | 7.3.8 in `apps/web` | TICK NOW |
+| Vitest | 5.1.0 | TICK NOW |
+| Biome | 2.6.8 | TICK NOW |
+| TypeScript | 5.9.3 | TICK NOW |
+| pnpm | `packageManager` `pnpm@12.21.0` | TICK NOW |
+
+## Network features: what may be ticked
+
+| Feature | Evidence in this repository | Decision |
+|---|---|---|
+| Hybrid post-quantum message signatures (secp256k1 plus ML-DSA-87) | A saved QoreX `signArbitrary` response verifies against the on-chain ML-DSA-87 key with the post-quantum part required, for two accounts; four tampering controls refused. `docs/evidence/phase-01-result.md`, `docs/evidence/phase-11a-result.md` | TICK NOW. This is about message signatures, not transactions. |
+| The coin-60 account is the account behind the reported EVM address | The bech32 decode equals `eth_accounts[0]`; the account guard blocks a mismatch. `docs/evidence/phase-11a-result.md` | TICK NOW |
+| An EVM transaction submitted through QoreX under its authorisation window | The owner's receipt is recorded (status `0x1`, block 10819772) but was not queried by this repository and no transaction was sent by it. `docs/evidence/phase-11a-result.md` | TICK AFTER the owner records a fresh receipt in `docs/evidence/phase-11-owner-run.md` |
+| Settlement contracts deployed on Diana | No deployment exists. C12 PENDING; `apps/web/public/deployment.json` has `settlement: null` | TICK AFTER the Phase 6 verifier passes and the owner records `docs/evidence/phase-06-verify.md` |
+| A complete loan from propose to repay on Diana | Local only until the owner runs `docs/evidence/phase-11-owner-run.md` | TICK AFTER that file is filled |
+| Registered ML-KEM recipient keys | No key was registered by this repository. C13 PENDING | TICK AFTER `docs/evidence/phase-08-owner-checklist.md` shows the registration and read-back |
+| ML-DSA key binding | Offline tests and the card verifier exist; no live binding was produced. C14 PENDING | TICK AFTER the binding evidence exists |
+| QoreSeal ML-KEM-1024 content encryption | 20 of 20 official vectors and the adapter tests pass locally | TICK NOW |
+| SVM lane | Not used, and the organiser's docs say the lane is disabled for submission | DO NOT TICK |
+| CosmWasm contracts | Not used | DO NOT TICK |
+| Confidential computation, FHE or zero-knowledge proofs | Deliberately not used; ADR-0018 and `README.md` say so | DO NOT TICK. Claiming any of these would contradict the repository. |
+
+## Credits line for the project form
+
+"Built with QoreSeal, QoreSign and QoreX on QoreChain Diana, with Hardhat, viem,
+OpenZeppelin, React, Vite, Vitest, Biome, TypeScript and pnpm."

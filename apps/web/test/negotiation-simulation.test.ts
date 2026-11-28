@@ -11,6 +11,7 @@
 
 import { generateSealAccount, type SealAccountIdentity } from "@loanshark/seal-account";
 import { addressFromPublicKey } from "@qorechain/qoresign";
+import { evmAddressOfBech32 } from "@loanshark/chain-client";
 import { MemoryRelayStorage, RelayServer } from "@loanshark/api";
 import { RelayClient } from "@loanshark/relay-client";
 import {
@@ -49,6 +50,18 @@ const DOMAIN = {
 const NOW = Math.floor(Date.now() / 1000);
 
 const makeWallet = (): ThrowawayIdentity => generateThrowawayIdentity();
+
+/**
+ * The contract party address for a wallet: the 20 bytes its qor1 form carries.
+ * ADR-0009 and the parties check compare exactly these bytes. The throwaway
+ * wallet's qor1 is its secp256k1 form, so the terms in this simulation name that
+ * form; a real coin-60 wallet's qor1 carries its EVM address.
+ */
+const partyAddress = (wallet: string): `0x${string}` => {
+  const decoded = evmAddressOfBech32(wallet);
+  if (!decoded.ok) throw new Error(`wallet did not decode: ${decoded.message}`);
+  return decoded.address;
+};
 
 interface Party {
   identity: SealAccountIdentity;
@@ -191,8 +204,8 @@ describe("two-party negotiation", () => {
     if (!counterparty.ok) return;
 
     offerTerms = {
-      borrower: counterparty.value.walletEvmAddress,
-      lender: lender.walletEvm,
+      borrower: partyAddress(request.borrowerW),
+      lender: partyAddress(lender.wallet.address),
       token: TOKEN,
       principal: request.principal,
       interest: "50000",

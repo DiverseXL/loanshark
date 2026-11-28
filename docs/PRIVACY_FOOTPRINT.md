@@ -118,6 +118,20 @@ stale classification.
 list for the planned action, taken from this footprint. A caller can show the
 user what the transaction will publish before they sign it.
 
+### Expire an unfunded proposal
+
+- Encrypted off-chain: nothing on this action.
+- Relay sees: nothing; no relay call.
+- Public on chain: the loan id, the transaction sender and the block timestamp.
+- Not private: that this proposal was never funded and is now closed.
+
+### Mark an overdue loan defaulted
+
+- Encrypted off-chain: nothing on this action.
+- Relay sees: nothing; no relay call.
+- Public on chain: the loan id, the transaction sender and the block timestamp.
+- Not private: that this loan passed its due date plus grace and was flagged.
+
 ## What is not claimed
 
 - No anonymity, unlinkability or private transfers.

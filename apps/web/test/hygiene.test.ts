@@ -253,3 +253,57 @@ describe("static asset policy", () => {
     }
   });
 });
+
+describe("the narrowed transaction rule (ADR-0020 decision 9)", () => {
+  // eth_sendTransaction is the only member that can move funds. It may appear in
+  // exactly two places: the owner-run deploy module and the loan controller. In
+  // apps/web this file is never the loan controller, so only the deploy module
+  // may name it. The controller's own source is scanned separately below.
+  it("names eth_sendTransaction only in deploy/flow.ts inside apps/web/src", () => {
+    const naming = sourceFiles
+      .filter((file) => /eth_sendTransaction/.test(file.text))
+      .map((file) => file.path);
+    expect(naming).toEqual([join("src", "deploy", "flow.ts")]);
+  });
+
+  it("keeps every other sending, raw-sending or key-management method forbidden", () => {
+    const forbidden = [
+      /eth_sendRawTransaction/,
+      /eth_signTransaction/,
+      /wallet_sendCalls/,
+      /signAndBroadcast/,
+      /MsgRegisterPQCKey/,
+      /MsgRegisterKEMKey/,
+    ];
+    for (const file of sourceFiles) {
+      for (const pattern of forbidden) {
+        expect(pattern.test(file.text), `${pattern} in ${file.path}`).toBe(false);
+      }
+    }
+  });
+
+  it("sends from the loan controller only through one call site and never in a retry loop", () => {
+    const controllerRoot = fileURLToPath(
+      new URL("../../../packages/loan-controller/src", import.meta.url),
+    );
+    const files = readdirSync(controllerRoot)
+      .filter((name) => name.endsWith(".ts"))
+      .map((name) => ({ path: name, text: readFileSync(join(controllerRoot, name), "utf8") }));
+    const naming = files.filter((file) => file.text.includes("eth_sendTransaction"));
+    expect(naming.map((file) => file.path)).toEqual(["controller.ts"]);
+    const controller = naming[0]?.text ?? "";
+    // Exactly one send call, inside the pipeline. There is no loop around it and
+    // no retry helper: the text between the send and the receipt poll must not
+    // contain a for/while or a second send.
+    const sends = controller.match(/request\("eth_sendTransaction"/g) ?? [];
+    expect(sends.length).toBe(1);
+    expect(controller).not.toMatch(/retry|retries/i);
+  });
+
+  it("does not deep-link an EVM hash until the format is verified for testnet", async () => {
+    const { deepLinkFor, EXPLORER_HOME } = await import("../src/loans/explorer.js");
+    expect(deepLinkFor("tx", `0x${"ab".repeat(32)}`)).toBeNull();
+    expect(deepLinkFor("address", "0x0000000000000000000000000000000000000001")).toBeNull();
+    expect(EXPLORER_HOME).toBe("https://explore.qore.network");
+  });
+});

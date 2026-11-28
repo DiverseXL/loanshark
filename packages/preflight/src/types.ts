@@ -29,7 +29,9 @@ export type PreflightAction =
   | "repay"
   | "withdraw"
   | "cancel"
-  | "refund";
+  | "expire"
+  | "refund"
+  | "markDefault";
 
 /** What the caller intends to do. Nothing here is hard-coded to a deployment. */
 export interface PreflightPlan {

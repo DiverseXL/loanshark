@@ -20,7 +20,9 @@ export type FootprintActionId =
   | "repay"
   | "withdraw"
   | "cancel"
-  | "refund";
+  | "expire-loan"
+  | "refund"
+  | "mark-default";
 
 export interface ActionFootprint {
   id: FootprintActionId;
@@ -201,6 +203,22 @@ export const FOOTPRINTS: Record<FootprintActionId, ActionFootprint> = {
     relaySees: NO_RELAY,
     publicOnChain: ["loanId, lender address and principal amount", "the token Transfer event"],
     notPrivate: ["that the loan was never claimed and the principal returned"],
+  },
+  "expire-loan": {
+    id: "expire-loan",
+    label: "An unfunded proposal is expired after the funding deadline",
+    encryptedOffChain: [],
+    relaySees: NO_RELAY,
+    publicOnChain: ["loanId, the transaction sender and the block timestamp"],
+    notPrivate: ["that this proposal was never funded and is now closed"],
+  },
+  "mark-default": {
+    id: "mark-default",
+    label: "An overdue active loan is marked defaulted",
+    encryptedOffChain: [],
+    relaySees: NO_RELAY,
+    publicOnChain: ["loanId, the transaction sender and the block timestamp"],
+    notPrivate: ["that this loan passed its due date plus grace and was flagged"],
   },
 };
 

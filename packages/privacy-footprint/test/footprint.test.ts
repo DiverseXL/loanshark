@@ -84,9 +84,9 @@ describe("contract field classification", () => {
 
 describe("action footprints", () => {
   it("covers every user action exactly once", () => {
-    expect(FOOTPRINT_ACTIONS).toHaveLength(12);
+    expect(FOOTPRINT_ACTIONS).toHaveLength(14);
     const ids = new Set(FOOTPRINT_ACTIONS.map((action) => action.id));
-    expect(ids.size).toBe(12);
+    expect(ids.size).toBe(14);
     for (const action of FOOTPRINT_ACTIONS) {
       expect(FOOTPRINTS[action.id].label.length).toBeGreaterThan(5);
       expect(action.notPrivate.length).toBeGreaterThan(0);

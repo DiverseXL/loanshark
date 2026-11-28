@@ -36,6 +36,13 @@ interface LenderAreaProps {
   readonly tokens: readonly DeploymentToken[];
   readonly walletAddress: string | null;
   readonly walletEvm: `0x${string}` | null;
+  /** Hands the signed offer terms to the loan area so the lender can fund. */
+  readonly onTermsAgreed?: (input: {
+    readonly loanId: string;
+    readonly terms: ReturnType<typeof toContractTerms>;
+    readonly borrowerW: string;
+    readonly lenderW: string;
+  }) => void;
 }
 
 interface OpenedRequest {
@@ -74,6 +81,7 @@ export function LenderArea({
   tokens,
   walletAddress,
   walletEvm,
+  onTermsAgreed,
 }: LenderAreaProps) {
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [opened, setOpened] = useState<OpenedRequest | null>(null);
@@ -182,7 +190,14 @@ export function LenderArea({
           chainId: BigInt(deployment.chainId),
           verifyingContract: deployment.settlement as `0x${string}`,
         };
-        setLoanId(commitmentOf(toContractTerms(built), domain));
+        const id = commitmentOf(toContractTerms(built), domain);
+        setLoanId(id);
+        onTermsAgreed?.({
+          loanId: id,
+          terms: toContractTerms(built),
+          borrowerW: opened.request.borrowerW,
+          lenderW: walletAddress ?? "",
+        });
         setMessage(`Offer sent to the relay. Envelope ${result.value.envelopeId}.`);
       }
     } finally {

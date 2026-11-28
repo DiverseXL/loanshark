@@ -38,6 +38,13 @@ interface BorrowerAreaProps {
   readonly walletAddress: string | null;
   readonly sentRequests: readonly RequestPayload[];
   readonly onRequestSent: (request: RequestPayload) => void;
+  /** Hands the accepted, signed terms to the loan area so the borrower can propose. */
+  readonly onTermsAgreed?: (input: {
+    readonly loanId: string;
+    readonly terms: Terms;
+    readonly borrowerW: string;
+    readonly lenderW: string;
+  }) => void;
 }
 
 interface OfferEntry {
@@ -60,6 +67,7 @@ export function BorrowerArea({
   walletAddress,
   sentRequests,
   onRequestSent,
+  onTermsAgreed,
 }: BorrowerAreaProps) {
   const [lenderW, setLenderW] = useState("");
   const [tokenIndex, setTokenIndex] = useState(0);
@@ -194,6 +202,12 @@ export function BorrowerArea({
       return;
     }
     setConfirmedLoanId(signed.value.confirmation.loanId);
+    onTermsAgreed?.({
+      loanId: signed.value.confirmation.loanId,
+      terms,
+      borrowerW: walletAddress ?? "",
+      lenderW: entry.item.senderW,
+    });
     const verified = await fetchConfirmations(deps, signed.value.confirmation.loanId, domain);
     setConfirmationState(
       verified.ok

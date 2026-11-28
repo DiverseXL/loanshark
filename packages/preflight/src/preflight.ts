@@ -31,7 +31,9 @@ const FOOTPRINT_OF: Record<PreflightAction, FootprintActionId> = {
   repay: "repay",
   withdraw: "withdraw",
   cancel: "cancel",
+  expire: "expire-loan",
   refund: "refund",
+  markDefault: "mark-default",
 };
 
 /** States in which the contract allows each action. */
@@ -44,6 +46,8 @@ const ALLOWED_STATES: Record<PreflightAction, number[]> = {
   refund: [2],
   repay: [3, 4], // Active, Defaulted
   withdraw: [3, 4, 5, 8], // Active, Defaulted, Repaid, Refunded
+  expire: [1], // Proposed
+  markDefault: [3], // Active
 };
 
 const ROLE: Record<PreflightAction, "borrower" | "lender" | "any"> = {
@@ -55,6 +59,10 @@ const ROLE: Record<PreflightAction, "borrower" | "lender" | "any"> = {
   refund: "lender",
   repay: "borrower",
   withdraw: "lender",
+  // Anyone may expire an unfunded proposal or flag an overdue loan, as the
+  // contract itself allows. The role check below still confirms the loan exists.
+  expire: "any",
+  markDefault: "any",
 };
 
 type RpcOutcome<T> = { ok: true; value: T } | { ok: false; error: string };

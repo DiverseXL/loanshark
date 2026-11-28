@@ -14,7 +14,7 @@ import type { RequestPayload } from "@loanshark/negotiation";
 import { RelayClient } from "@loanshark/relay-client";
 import type { SealAccountIdentity } from "@loanshark/seal-account";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   ACCOUNT_PATH,
   EVM_CHAIN_ID,
@@ -25,14 +25,22 @@ import {
   REST_HOST,
   TEST_MESSAGE,
 } from "./constants.js";
-import { BorrowerArea } from "./negotiation/BorrowerArea.js";
 import {
   loadDeploymentConfig,
   NOT_DEPLOYED,
   type DeploymentConfig,
 } from "./negotiation/deployment.js";
-import { LenderArea } from "./negotiation/LenderArea.js";
 import { createRegistryReader } from "./negotiation/registry.js";
+import type { BookLoan } from "./loans/book.js";
+import { ROUTES, useRoute } from "./router.js";
+
+// The loan area is a separate async chunk: it pulls in the loan controller and
+// its viem calldata code, which the landing, setup and diagnostics routes do not
+// need. This keeps the main chunk inside the web bundle budget.
+const LoanArea = lazy(async () => {
+  const module = await import("./loans/LoanArea.js");
+  return { default: module.LoanArea };
+});
 import type { NegotiationDeps } from "./negotiation/session.js";
 import { SetupArea } from "./negotiation/SetupArea.js";
 import { DeployPanel } from "./deploy/DeployPanel.js";
@@ -109,9 +117,8 @@ const guardBadge = (guard: ChainGuardState | null): { className: string; text: s
 // One client for the page; it holds no secret and reads `fetch` lazily.
 const relayClient = new RelayClient({ baseUrl: RELAY_URL });
 
-type Area = "setup" | "borrower" | "lender" | "diagnostics";
-
 export function App() {
+  const route = useRoute();
   const [detection, setDetection] = useState<DetectedWallets | null>(null);
   const [reading, setReading] = useState<ChainReading | null>(null);
   const [guard, setGuard] = useState<ChainGuardState | null>(null);
@@ -126,10 +133,10 @@ export function App() {
   const [signState, setSignState] = useState<SignState>({ status: "idle" });
   const [refreshKey, setRefreshKey] = useState(0);
   const [showDeployPanel, setShowDeployPanel] = useState(false);
-  const [area, setArea] = useState<Area>("setup");
   const [identity, setIdentity] = useState<SealAccountIdentity | null>(null);
   const [deployment, setDeployment] = useState<DeploymentConfig>(NOT_DEPLOYED);
   const [sentRequests, setSentRequests] = useState<RequestPayload[]>([]);
+  const [book, setBook] = useState<BookLoan[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -379,29 +386,70 @@ export function App() {
         TESTNET ONLY - QoreChain Diana - test tokens only, no monetary value
       </div>
       <div className="page">
-        <h1>LOANSHARK</h1>
-        <p className="muted">
-          Private financing on QoreChain Diana. Requests and offers are sealed to the
-          counterparty&apos;s seal account; the agreement is confirmed by both wallets. No money
-          screen exists yet and nothing here sends a transaction. The Diagnostics tab keeps the
-          original technical panels, including the fixed-message signing check.
-        </p>
-        <nav className="row" aria-label="Sections">
-          {(
-            [
-              ["setup", "Setup"],
-              ["borrower", "Borrower"],
-              ["lender", "Lender"],
-              ["diagnostics", "Diagnostics"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={area === id} onClick={() => setArea(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
+        <header className="topbar">
+          <a className="wordmark" href="#/">
+            loanshark
+          </a>
+          <span className="badge bad">TESTNET</span>
+          <span className="topbar-item">
+            account: <code>{address ?? "not connected"}</code>
+          </span>
+          <span className="topbar-item">
+            chain: <code>{EVM_CHAIN_ID}</code>{" "}
+            {guard?.status === "ready" ? "ready" : guard === null ? "not checked" : "not ready"}
+          </span>
+          <span className={identityState.status === "match" ? "badge good" : "badge bad"}>
+            identity:{" "}
+            {identityState.status === "match"
+              ? "MATCH"
+              : identityState.status === "account-mismatch"
+                ? "ACCOUNT_MISMATCH"
+                : "NOT COMPARED"}
+          </span>
+          <nav className="topbar-nav" aria-label="Sections">
+            {ROUTES.map((entry) => (
+              <a
+                key={entry.hash}
+                href={entry.hash}
+                aria-current={
+                  entry.hash === "#/"
+                    ? route.name === "landing"
+                      ? "page"
+                      : undefined
+                    : route.name === entry.hash.replace("#/", "")
+                      ? "page"
+                      : undefined
+                }
+              >
+                {entry.label}
+              </a>
+            ))}
+          </nav>
+        </header>
 
-        {area === "setup" && (
+        {route.name === "landing" && (
+          <section className="panel">
+            <h1>loanshark</h1>
+            <p className="muted">
+              Private financing on QoreChain Diana. Testnet demo, test tokens, no real funds. The
+              landing page is Step 12; this placeholder is honest about what exists today.
+            </p>
+            <div className="row">
+              <a className="button primary" href="#/setup">
+                Open the app
+              </a>
+              <a className="button" href="#/loans">
+                Loans
+              </a>
+            </div>
+            <p className="notice">
+              QoreChain Diana testnet only. No contract is deployed by this repository. Nothing here
+              is financial advice and no value is involved.
+            </p>
+          </section>
+        )}
+
+        {route.name === "setup" && (
           <SetupArea
             deps={negotiationDeps}
             identity={identity}
@@ -412,27 +460,25 @@ export function App() {
             relayUrl={RELAY_URL}
           />
         )}
-        {area === "borrower" && (
-          <BorrowerArea
-            deps={negotiationDeps}
-            deployment={deployment}
-            tokens={deployment.tokens}
-            walletAddress={address}
-            sentRequests={sentRequests}
-            onRequestSent={(request) => setSentRequests((current) => [...current, request])}
-          />
-        )}
-        {area === "lender" && (
-          <LenderArea
-            deps={negotiationDeps}
-            deployment={deployment}
-            tokens={deployment.tokens}
-            walletAddress={address}
-            walletEvm={evmAccount === null ? null : localEvm}
-          />
+        {(route.name === "loans" || route.name === "loan") && (
+          <Suspense fallback={<p className="muted">Loading the loan area...</p>}>
+            <LoanArea
+              deps={negotiationDeps}
+              deployment={deployment}
+              tokens={deployment.tokens}
+              walletAddress={address}
+              walletEvm={evmAccount === null ? null : localEvm}
+              provider={deployProvider}
+              sentRequests={sentRequests}
+              onRequestSent={(request) => setSentRequests((current) => [...current, request])}
+              book={book}
+              onBookChange={setBook}
+              selectedId={route.name === "loan" ? route.loanId : null}
+            />
+          </Suspense>
         )}
 
-        {area === "diagnostics" && (
+        {route.name === "diagnostics" && (
           <>
             <div className="row">
               <button type="button" onClick={() => setRefreshKey((value) => value + 1)}>
