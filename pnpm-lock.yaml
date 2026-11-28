@@ -229,6 +229,9 @@ importers:
       '@loanshark/agreement':
         specifier: workspace:*
         version: link:../../packages/agreement
+      '@loanshark/ascii-sharks':
+        specifier: workspace:*
+        version: link:../../packages/ascii-sharks
       '@loanshark/chain-client':
         specifier: workspace:*
         version: link:../../packages/chain-client
