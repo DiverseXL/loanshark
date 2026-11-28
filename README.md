@@ -146,6 +146,11 @@ See `docs/ARCHITECTURE.md` (component diagram, trust boundaries, the two signing
 58. **The loan book is session memory.** A loan enters the list when the borrower accepts an offer (or the lender sends it) in this browser, and a reload forgets it. Any loan can be re-opened read-only by id, but acting on it needs the signed terms and both wallet addresses in the session.
 59. **The settlement transaction is still EVM-ECDSA-signed.** The loan controller sends an ordinary `eth_sendTransaction`; it is not ML-DSA-signed, and the controller does not claim otherwise. Only the QoreX authorisation window around the send is hybrid-signed, and that is the wallet's behaviour (source-lock claim 70), not this repository's.
 60. **The bundle budget now applies to the entry chunk.** Splitting the loan area took the entry from 673,655 to 579,604 bytes and created a 96,019-byte async chunk. The 600 KiB budget is enforced on the entry chunk and a 900 KiB total cap covers all chunks. This deliberate policy change is recorded in ADR-0020 decision 10, not made silently.
+61. **The landing has not been visually verified.** Its behaviour is covered by jsdom tests with a MOCK engine, and the built page is scanned for unexpected URLs, remote fonts and eval. The animation, contrast over the canvas, focus order and layout at 1440 px and 390 px were not observed in a browser. `docs/evidence/phase-12-owner-checklist.md` is blank and its Lighthouse fields are empty.
+62. **The vendored engine is checked, not audited.** `packages/ascii-sharks` is a byte-for-byte copy of upstream at a pinned commit and passes its own typecheck plus a pattern scan for network, eval, storage, HTML and URL use. That is not a security review, and the only guarantee against upstream drift is the recorded hash.
+63. **The pause toggle cannot override the system motion setting.** The engine freezes whenever `prefers-reduced-motion: reduce` is active, so with that setting on the "play" state still shows a still frame. The toggle and its `aria-pressed` state work; the override does not exist upstream and was not added.
+64. **The status list is a static, typed claim.** `LANDING_STATUS` names evidence paths that a test checks for existence and content, but the page does not re-read those files at runtime. No item is marked PROVEN ON DIANA by this repository, and a test fails if one is added without non-blank evidence.
+65. **Only the latin font subsets ship.** Major Mono Display 400 and JetBrains Mono 400/600 are the only faces and weights; other scripts fall back to the system mono font. The woff fallbacks in the packages are deliberately not shipped.
 
 ## Repository structure
 
@@ -206,6 +211,9 @@ Built with the QoreChain open source kits and the libraries below. Versions are 
 | `@scure/bip39` | 2.4.0 | MIT | BIP-39 phrase generation and mnemonic-to-seed derivation for the app-held seal account. |
 | `@cosmjs/amino`, `@cosmjs/proto-signing` | 0.39.0 | Apache-2.0 | Owner-run script only: public-key encoding and auth-info construction for the registration transactions. Not shipped to the browser. |
 | `cosmjs-types` | 0.11.0 | Apache-2.0 | Owner-run script only: protobuf `TxBody` and sign-mode types for the registration transactions. Not shipped to the browser. |
+| `ascii-sharks` (vendored) | upstream `fff1af0` | MIT | The hero animation in `packages/ascii-sharks`, copied unmodified at the pinned commit. Copyright (c) 2026 drewdi. |
+| `@fontsource/major-mono-display` | 5.3.0 | MIT package; font files OFL-1.1 | Self-hosted Major Mono Display 400, latin woff2 only. Copyright 2018 The Major Mono Project Authors. |
+| `@fontsource/jetbrains-mono` | 5.3.0 | MIT package; font files OFL-1.1 | Self-hosted JetBrains Mono 400 and 600, latin woff2 only. Copyright 2020 The JetBrains Mono Project Authors. |
 | `@noble/hashes` | 2.4.0 | MIT | SHA-256 for the envelope domain tag and SHA3-256 for key hashes. |
 | `viem` | 2.57.11 | MIT | Chain reads, ABI encoding and the agreement commitment hash. |
 | `@openzeppelin/contracts` | 5.6.1 | MIT | `ERC20`, `Ownable`, `SafeERC20` and `ReentrancyGuard` in `TestUSD` and `LoanSettlement`. |
@@ -222,6 +230,11 @@ Built with the QoreChain open source kits and the libraries below. Versions are 
 | `@nomicfoundation/hardhat-node-test-runner` | 3.1.2 | MIT | `node:test` runner for the contract tests. |
 | `@nomicfoundation/hardhat-network-helpers` | 3.0.12 | MIT | Time control in the contract tests. |
 | `@types/node`, `@types/react`, `@types/react-dom` | 26.6.6, 19.3.0, 19.3.0 | MIT | Type declarations for development only. |
+
+Third-party notices for the vendored animation and the fonts are in
+`THIRD_PARTY_NOTICES.md`. The font files are unmodified and are not sold on
+their own; the licence conditions are recorded there and in
+`docs/evidence/phase-12-csp.md`.
 
 QoreChain kits: `@qorechain/qoreseal` and `@qorechain/qoresign` are the only QoreChain code used. No starter kit, template or `create-qorechain-dapp` output is used. `@qorechain/wallet-adapter` 0.6.0 was read as source for the wallet behaviour recorded in `docs/research/source-lock.md`; it is not a dependency.
 

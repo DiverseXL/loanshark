@@ -93,4 +93,6 @@ From `package.json` files in this repository (exact pins, not memory):
 ## Credits line for the project form
 
 "Built with QoreSeal, QoreSign and QoreX on QoreChain Diana, with Hardhat, viem,
-OpenZeppelin, React, Vite, Vitest, Biome, TypeScript and pnpm."
+OpenZeppelin, React, Vite, Vitest, Biome, TypeScript and pnpm. The landing hero
+is ascii-sharks (MIT, (c) 2026 drewdi, vendored at a pinned commit); the fonts
+are Major Mono Display and JetBrains Mono under the SIL Open Font License 1.1."

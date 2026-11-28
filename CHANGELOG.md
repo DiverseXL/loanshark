@@ -4,6 +4,30 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 12: the landing page
+
+Added:
+
+- `packages/ascii-sharks`: a byte-for-byte vendored copy of ascii-sharks at `fff1af0a4d1ba6315d02982bd904b83ca016a14e`, MIT, with `VENDORED.md` recording the commit, the file hashes and the single compiler-setting exception. No source line was changed.
+- `packages/ascii-sharks/test/vendored.test.ts`: a static test that fails if the copy gains a network API, `eval`, `new Function`, storage, `innerHTML`, an external URL or a React import.
+- `THIRD_PARTY_NOTICES.md`: the ascii-sharks MIT notice and both font copyright lines under OFL-1.1.
+- Self-hosted Major Mono Display 400 and JetBrains Mono 400/600 from exact-pinned Fontsource packages, latin woff2 only, emitted as three files. OFL-1.1 joins the licence allowlist with its conditions.
+- `apps/web/src/landing`: the hero (lazy engine, clear centre, pointer flee, four-shark cast, reduced-motion still frame, pause toggle), seven steps with private/public tags, the footprint table generated from `@loanshark/privacy-footprint`, the deployment-driven status block, the credits and the footer. ADR-0021.
+- `apps/web/src/Wordmark.tsx`: the lower-case wordmark, Major Mono Display, linking home from every route.
+- `apps/web/test/landing.test.tsx` (9 MOCK engine and MOCK fetch tests), `apps/web/test/landing-static.test.ts` (6 static tests) and CSP/URL/font checks in `scripts/check-web-bundle.mjs`.
+- `docs/evidence/phase-12-result.md`, `phase-12-csp.md` and the blank OWNER-SUPPLIED `phase-12-owner-checklist.md`.
+
+Changed:
+
+- The `#/` route renders the landing instead of a placeholder; the app has a skip link and a `main` landmark, and the body uses JetBrains Mono.
+- The production CSP is unchanged: `font-src 'self'` was already present from ADR-0012, recorded before and after in `docs/evidence/phase-12-csp.md`.
+- The entry chunk is 579,441 bytes; the landing is a 9,789-byte async chunk and the engine a 34,900-byte async chunk. The budgets did not move.
+
+Not built:
+
+- No visual or Lighthouse result. The owner checklist is blank, and the page was not opened in a browser by the assistant.
+- The repository footer link appears only when `VITE_REPO_URL` is set at build time; it is unset.
+
 ### Step 11: loan controller, money flows and the dashboard shell
 
 Added:
