@@ -71,6 +71,38 @@ if (/<link[^>]+href="https?:/i.test(html))
 if (/\son[a-z]+="/i.test(html)) problems.push("the built page has an inline event handler");
 if (/unsafe-inline|unsafe-eval/.test(html)) problems.push("the production CSP was relaxed");
 
+// Step 12: the landing and the vendored engine may only name the links the
+// credits and the verified explorer home require. The main bundle is excluded
+// because React embeds its own error documentation URL.
+const ALLOWED_URLS = new Set([
+  "https://github.com/stackedlol/ascii-sharks",
+  "https://openfontlicense.org",
+  "https://explore.qore.network",
+]);
+for (const name of readdirSync(join(DIST, "assets"))) {
+  if (!name.endsWith(".js")) continue;
+  if (!/^(Landing-|dist-)/.test(name)) continue;
+  const text = readFileSync(join(DIST, "assets", name), "utf8");
+  for (const match of text.matchAll(/https?:\/\/[^"'`\s)]+/g)) {
+    if (!ALLOWED_URLS.has(match[0])) {
+      problems.push(`${name} contains an unexpected external URL: ${match[0]}`);
+    }
+  }
+  if (/\beval\s*\(/.test(text)) problems.push(`${name} contains eval`);
+}
+
+if (!/font-src 'self'/.test(html)) problems.push("the production CSP lost font-src 'self'");
+if (/fonts\.googleapis|fonts\.gstatic/.test(html))
+  problems.push("the page names a remote font host");
+const fontFiles = readdirSync(join(DIST, "assets")).filter((name) => name.endsWith(".woff2"));
+if (fontFiles.length !== 3) {
+  problems.push(`expected 3 emitted woff2 files, found ${fontFiles.length}`);
+}
+for (const name of fontFiles) {
+  const bytes = statSync(join(DIST, "assets", name)).size;
+  console.log(`${name}: ${bytes} bytes`);
+}
+
 for (const file of files) {
   console.log(`${file.name}: ${file.bytes} bytes`);
 }
