@@ -2,7 +2,8 @@
 //
 // Hash routing is used instead of the History API because the built page is
 // static and may be served from any path. Routes:
-//   #/                 landing placeholder (Step 12 fills it)
+//   #/                 the landing page
+//   #/privacy          the full privacy reference (one row per action)
 //   #/setup            wallet, seal account and negotiation setup
 //   #/loans            the loan list
 //   #/loans/:id        one loan, role-aware
@@ -14,6 +15,7 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { readonly name: "landing" }
+  | { readonly name: "privacy" }
   | { readonly name: "setup" }
   | { readonly name: "loans" }
   | { readonly name: "loan"; readonly loanId: string }
@@ -21,6 +23,7 @@ export type Route =
 
 export const ROUTES: ReadonlyArray<{ readonly hash: string; readonly label: string }> = [
   { hash: "#/", label: "Home" },
+  { hash: "#/privacy", label: "Privacy" },
   { hash: "#/setup", label: "Setup" },
   { hash: "#/loans", label: "Loans" },
   { hash: "#/diagnostics", label: "Diagnostics" },
@@ -29,7 +32,8 @@ export const ROUTES: ReadonlyArray<{ readonly hash: string; readonly label: stri
 /** Parses a location hash into a route. An unknown hash is the landing route. */
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").replace(/\/+$/, "");
-  if (path === "" || path === "/") return { name: "landing" };
+  if (path === "") return { name: "landing" };
+  if (path === "/privacy") return { name: "privacy" };
   if (path === "/setup") return { name: "setup" };
   if (path === "/loans") return { name: "loans" };
   if (path === "/diagnostics") return { name: "diagnostics" };

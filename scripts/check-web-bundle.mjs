@@ -85,7 +85,7 @@ const ALLOWED_URLS = new Set([
 ]);
 for (const name of readdirSync(join(DIST, "assets"))) {
   if (!name.endsWith(".js")) continue;
-  if (!/^(Landing-|dist-)/.test(name)) continue;
+  if (!/^(Landing-|PrivacyPage-|dist-)/.test(name)) continue;
   const text = readFileSync(join(DIST, "assets", name), "utf8");
   for (const match of text.matchAll(/https?:\/\/[^"'`\s)]+/g)) {
     if (!ALLOWED_URLS.has(match[0])) {

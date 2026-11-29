@@ -43,11 +43,18 @@ const LoanArea = lazy(async () => {
   return { default: module.LoanArea };
 });
 
-// The landing pulls the privacy table and its own styles; the engine is a third
-// chunk loaded only by the hero, after first paint.
+// The landing pulls the privacy summary and its own styles; the engine is a
+// third chunk loaded only by the hero, after first paint.
 const Landing = lazy(async () => {
   const module = await import("./landing/Landing.js");
   return { default: module.Landing };
+});
+
+// The full privacy reference is its own chunk: the landing page summarises the
+// boundary and this table is reached only from the summary's link.
+const PrivacyPage = lazy(async () => {
+  const module = await import("./landing/PrivacyPage.js");
+  return { default: module.PrivacyPage };
 });
 import type { NegotiationDeps } from "./negotiation/session.js";
 import { SetupArea } from "./negotiation/SetupArea.js";
@@ -440,6 +447,12 @@ export function App() {
           {route.name === "landing" && (
             <Suspense fallback={<p className="muted">Loading the landing page...</p>}>
               <Landing />
+            </Suspense>
+          )}
+
+          {route.name === "privacy" && (
+            <Suspense fallback={<p className="muted">Loading the privacy reference...</p>}>
+              <PrivacyPage />
             </Suspense>
           )}
 
