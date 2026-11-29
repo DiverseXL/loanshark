@@ -166,3 +166,92 @@ pnpm --filter @loanshark/web check:bundle
 No secret was read, printed, read from disk or stored. No recovery phrase,
 private key or seed was requested. No transaction was signed or sent and no
 contract was deployed by this repository.
+
+## Addendum 2026-11-28: hero redesign
+
+Requested after the original result: the landing hero was restyled to the
+owner-supplied Kite reference (paper background, olive accent, centered pill
+navigation, announcement badge, large grotesk headline, two pill actions) and
+the animation was switched to the upstream light hero scene.
+
+What changed:
+
+- `apps/web/src/landing/Hero.tsx` now uses the cast and options from upstream
+  `pages/light.ts` / `pages/query.ts` at the same pinned commit: seven sharks
+  (`whale` 1.05, `greathammer` 0.95, `whale` 0.88, `thresher` 0.85,
+  `hammerhead` 0.85, `tiger` 0.78, `hammerhead` 0.76), `theme: "light"`,
+  `contain: true`, `pointer: true`, `clearCentre: true`, and upstream's
+  automatic fish population. `still` remains the only local option, driven by
+  the pause toggle and reduced motion.
+- The hero markup gained a centered pill nav, a `DIANA TESTNET` badge, the
+  `loanshark` h1 (now carrying `id="landing-title"`, so the section's
+  `aria-labelledby` resolves), the tagline, the two existing actions, and the
+  existing pause control. The canvas is still `aria-hidden`.
+- `apps/web/src/App.tsx` adds `data-route` to a new `.app-shell` wrapper.
+  Scoped CSS in `apps/web/src/app.css` renders the landing route full-width on
+  paper, hides the product top bar and the global footer there, and restyles the
+  sections below the hero in the same palette. The product routes keep the navy
+  shell.
+- `packages/ascii-sharks` was not modified; `VENDORED.md` hashes still match.
+
+Checks run on Windows, Node 26.13.0, pnpm 12.21.0:
+
+| Check | Result |
+|---|---|
+| `pnpm exec vitest run apps/web/test/landing.test.tsx apps/web/test/landing-static.test.ts` | **15 passed** (2 files), exit 0 |
+| `pnpm --filter @loanshark/web typecheck` | exit 0 |
+| `pnpm --filter @loanshark/web exec vite build` | exit 0; CSS 17.86 kB, landing 10.39 kB, engine 34.90 kB, entry 579.48 kB |
+
+Not verified:
+
+- The X post is media-only and its video frames could not be read by the
+  assistant. The animation configuration above was taken from the vendored
+  project's own light hero page at the pinned commit, not from the video.
+- No browser run and no screenshot. The visual result, contrast over the moving
+  canvas, and the 390 px layout remain PENDING in
+  `docs/evidence/phase-12-owner-checklist.md`.
+
+## Addendum 2026-11-28: landing sections, FAQ and loans dashboard
+
+The same review asked for the rest of the landing page and the loans dashboard,
+using the design-engineering skill from `emilkowalski/skills` and the supplied
+dark green dashboard reference.
+
+What changed:
+
+- `apps/web/src/landing/Landing.tsx` now has section heads with an eyebrow and
+  lede, a two-column step grid, a quieter deployment/status block, a restyled
+  privacy table, a six-question native `<details>` FAQ, a closing CTA band, and
+  the same footer. The privacy table is still generated from
+  `@loanshark/privacy-footprint`; no copy was hand-written.
+- `apps/web/src/landing/Hero.tsx` gains the FAQ anchor in its pill nav.
+- `apps/web/src/loans/LoanArea.tsx` gains a dashboard shell: a fixed rail with
+  Overview, Your loans, Setup and Diagnostics, a wallet card, a testnet notice,
+  four stat cards, recent activity, a Get started card, and the existing loan
+  list/detail below. Every figure is computed from the in-memory book and the
+  contract reads in that component. The book is session-only, so the labels say
+  "in this browser session"; no chain-wide total is implied.
+- The loans and loan routes render full-width on the reference's dark green
+  palette; the landing stays on paper. Setup and diagnostics keep the navy
+  shell. The global top bar and footer are hidden on the loans route because
+  the rail owns navigation.
+- `scripts/check-web-bundle.mjs` raises the CSS cap from 20 KiB to 48 KiB. The
+  built CSS measured 33,252 bytes; the old cap was set when the landing was a
+  single dark page. The cap still catches runaway growth.
+
+Checks run on Windows, Node 26.13.0, pnpm 12.21.0:
+
+| Check | Result |
+|---|---|
+| `pnpm exec vitest run apps/web/test` | **116 passed** (13 files), exit 0 |
+| `pnpm --filter @loanshark/web typecheck` | exit 0 |
+| `pnpm --filter @loanshark/web exec vite build` | exit 0 |
+| `pnpm --filter @loanshark/web check:bundle` | passed; CSS 33,252 B under the 49,152 B cap; entry 579,476 B; all JS 730,240 B |
+
+Not verified:
+
+- No browser run and no screenshot. The new landing sections, FAQ interaction
+  and the dashboard at desktop and mobile widths are visually unverified and
+  remain PENDING in `docs/evidence/phase-12-owner-checklist.md`.
+- The dashboard's stat figures were exercised only through the existing
+  component tests (MOCK controller and MOCK wallet), not against a live chain.

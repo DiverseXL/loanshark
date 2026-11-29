@@ -19,7 +19,11 @@ const DIST = fileURLToPath(new URL("../apps/web/dist", import.meta.url));
 const BUDGETS = {
   javascriptBytes: 600 * 1024,
   totalJavascriptBytes: 900 * 1024,
-  cssBytes: 20 * 1024,
+  // Step 12a adds the full landing sections and the dashboard shell. The CSS
+  // measured 33,252 bytes after that work (was 9,821 bytes at Step 12), so the
+  // old 20 KiB cap no longer described the page. 48 KiB keeps the same intent:
+  // catch runaway growth, not force a design to be smaller than its surfaces.
+  cssBytes: 48 * 1024,
   htmlBytes: 4 * 1024,
 };
 

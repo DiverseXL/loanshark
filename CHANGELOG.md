@@ -4,6 +4,22 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 12a: landing and loans dashboard redesign
+
+Changed:
+
+- The `#/` hero now follows the owner-supplied Kite reference: paper stage, olive accent, centered pill navigation, `DIANA TESTNET` badge, large sans-serif `loanshark` headline, two pill actions, and a paper pool over the canvas.
+- The animation uses upstream's light chat-hero configuration at the pinned commit: seven sharks, `theme: "light"`, `contain: true`, pointer flee and the automatic fish population. The vendored source is still unmodified.
+- The rest of the landing page was rebuilt on the same paper and olive system: section heads with eyebrows and ledes, a two-column step grid, quieter status and deployment cards, a restyled privacy table, a six-question FAQ built on native `<details>`, and a closing CTA band.
+- The loans route uses the supplied dark green dashboard reference: a fixed rail with Overview, Your loans, Setup and Diagnostics, a wallet card, a testnet notice, four overview stat cards, recent activity from this session's transactions, a Get started card, and restyled loan cards and action panels. Every figure is derived from the in-memory book and contract reads; nothing is mocked.
+- The landing route renders full-width on paper through a scoped `data-route` shell class; the loans route renders full-width on the dark green shell. Setup and diagnostics keep the navy shell.
+- The CSS budget moves from 20 KiB to 48 KiB. The measured built CSS is 33,252 bytes after this work, and `check-web-bundle.mjs` records the reason for the new cap.
+- `docs/adr/0021-landing-page.md` amendment 6 and the addendum in `docs/evidence/phase-12-result.md` record the change.
+
+Not verified:
+
+- No browser run, screenshot or Lighthouse result. The visual checks for the landing and the dashboard remain owner-supplied and PENDING. The X video could not be read by the assistant, so the engine configuration was taken from the vendored project's light hero page.
+
 ### Step 12: the landing page
 
 Added:

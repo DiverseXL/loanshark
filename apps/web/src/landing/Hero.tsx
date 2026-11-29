@@ -4,9 +4,15 @@
 // the headline and buttons are usable while it loads, and it is destroyed on
 // unmount so it cannot keep running behind another route. jsdom has no canvas,
 // so tests inject a labelled MOCK loader through `engineLoader`.
+//
+// The cast and options are the ones upstream ships for its light chat hero
+// (`pages/light.ts`, pinned in VENDORED.md): seven sharks kept inside the
+// canvas, paper stage, the cursor as a predator. Only `still` is ours, so the
+// pause control and reduced motion keep meaning what they say.
 
 import type { OceanOptions, SharkSpec } from "@loanshark/ascii-sharks";
 import { useEffect, useRef, useState } from "react";
+import { Wordmark } from "../Wordmark.js";
 
 export interface SharkEngine {
   destroy(): void;
@@ -24,13 +30,16 @@ export type EngineLoader = () => Promise<SharkEngineModule>;
 
 const defaultLoader: EngineLoader = () => import("@loanshark/ascii-sharks");
 
-// A small cast, not a school. The kinds are the ones world.ts declares; sizes
-// are relative to the largest. One of each keeps the silhouette readable.
+// The cast from upstream pages/query.ts HERO_SHARKS. Sizes sit under the haj
+// values so seven sharks fit where four did.
 const CAST: readonly SharkSpec[] = [
-  { kind: "hammerhead", size: 0.92 },
-  { kind: "mako", size: 0.74 },
-  { kind: "nurse", size: 0.96 },
-  { kind: "classic", size: 0.82 },
+  { kind: "whale", size: 1.05 },
+  { kind: "greathammer", size: 0.95 },
+  { kind: "whale", size: 0.88 },
+  { kind: "thresher", size: 0.85 },
+  { kind: "hammerhead", size: 0.85 },
+  { kind: "tiger", size: 0.78 },
+  { kind: "hammerhead", size: 0.76 },
 ];
 
 const prefersReducedMotion = (): boolean =>
@@ -60,11 +69,9 @@ export function Hero({
         .then((module) => {
           const canvas = canvasRef.current;
           if (cancelled || canvas === null) return;
-          const narrow = window.innerWidth < 720;
           engine = new module.OceanEngine(canvas, [...CAST], {
-            fish: narrow ? 60 : 200,
-            theme: "dark",
-            contain: false,
+            theme: "light",
+            contain: true,
             pointer: true,
             clearCentre: true,
             still: paused,
@@ -97,21 +104,41 @@ export function Hero({
       <div className="hero-canvas" aria-hidden="true">
         <canvas ref={canvasRef} />
       </div>
+      <div className="hero-pool" aria-hidden="true" />
+
+      <header className="hero-nav">
+        <Wordmark className="hero-wordmark" />
+        <nav className="hero-nav-links" aria-label="Landing sections">
+          <a href="#how-it-works">protocol</a>
+          <a href="#privacy">privacy</a>
+          <a href="#status">status</a>
+          <a href="#faq">faq</a>
+        </nav>
+        <a className="hero-nav-cta" href="#/loans">
+          launch app
+        </a>
+      </header>
+
       <div className="hero-copy">
-        <h1 className="hero-title">loanshark</h1>
+        <span className="hero-badge">
+          <span className="hero-badge-dot" aria-hidden="true" />
+          DIANA TESTNET
+        </span>
+        <h1 className="hero-title" id="landing-title">
+          loanshark
+        </h1>
         <p className="hero-tagline">private one-to-one loans on QoreChain</p>
         <p className="hero-small">
           sealed offers, signed terms, test-token settlement. testnet demo, no real funds.
         </p>
         <div className="hero-actions">
-          <a className="button primary" href="#/setup">
+          <a className="button hero-button primary" href="#/loans">
             open the app
           </a>
-          <a className="button" href="#how-it-works">
+          <a className="button hero-button" href="#how-it-works">
             how it works
           </a>
         </div>
-        <span className="badge hero-badge">DIANA TESTNET</span>
         <button
           type="button"
           className="hero-toggle"

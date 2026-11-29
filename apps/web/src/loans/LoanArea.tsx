@@ -10,9 +10,7 @@
 // money state comes from the contract. If either source fails, the loan shows
 // UNKNOWN with the reason and actions stay disabled.
 
-import { commitmentOf } from "@loanshark/agreement";
 import { evmAddressOfBech32 } from "@loanshark/chain-client";
-import type { FootprintActionId } from "@loanshark/privacy-footprint";
 import {
   LoanController,
   type ActionResult,
@@ -82,19 +80,6 @@ const reasonText = (reason: BlockReason): string => {
   return failures.length === 0 ? detail : `${detail} ${failures.join("; ")}`;
 };
 
-const FIELD_LABEL: Record<string, FootprintActionId> = {
-  propose: "propose-loan",
-  approve: "approve-token",
-  fund: "fund",
-  claim: "claim",
-  repay: "repay",
-  withdraw: "withdraw",
-  cancel: "cancel",
-  expire: "expire-loan",
-  refund: "refund",
-  markDefault: "mark-default",
-};
-
 const formatAmount = (value: bigint, decimals: number): string => {
   try {
     return formatUnits(value, decimals);
@@ -102,6 +87,9 @@ const formatAmount = (value: bigint, decimals: number): string => {
     return `${value.toString(10)} base units`;
   }
 };
+
+const shortAddress = (value: string): string =>
+  value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
 
 export function countdown(deadline: bigint, now: bigint): string {
   const delta = deadline - now;
@@ -310,6 +298,49 @@ export function LoanArea(props: LoanAreaProps) {
 
   const selectedRead = selected === null ? undefined : reads[selected.loanId];
 
+  // Overview figures come only from this session's book and the contract reads.
+  // Nothing is counted before it has been read or signed in this browser.
+  const stats = useMemo(() => {
+    const primary = deployment.tokens[0];
+    let principal = 0n;
+    let active = 0;
+    for (const loan of book) {
+      const read = reads[loan.loanId];
+      if (read?.status === "ok") {
+        if (read.loan.state === "Active") active++;
+        if (
+          primary !== undefined &&
+          read.loan.token !== null &&
+          read.loan.token.address.toLowerCase() === primary.address.toLowerCase()
+        ) {
+          principal += read.loan.principal;
+        }
+      } else if (
+        primary !== undefined &&
+        loan.terms !== null &&
+        loan.terms.token.toLowerCase() === primary.address.toLowerCase()
+      ) {
+        principal += loan.terms.principal;
+      }
+    }
+    return {
+      count: book.length,
+      principal,
+      active,
+      decimals: primary?.decimals ?? 0,
+      label: primary?.label ?? "tokens",
+    };
+  }, [book, reads, deployment.tokens]);
+
+  const recent = useMemo(
+    () =>
+      book
+        .flatMap((loan) => loan.transactions.map((tx) => ({ ...tx, loanId: loan.loanId })))
+        .slice(-4)
+        .reverse(),
+    [book],
+  );
+
   const record = (loanId: string, result: ActionResult): void => {
     setOutcome(result);
     const tx = "tx" in result ? result.tx : null;
@@ -395,6 +426,18 @@ export function LoanArea(props: LoanAreaProps) {
     );
   };
 
+  // In-page anchors would collide with the hash router: an unknown hash is
+  // parsed as the landing route. Keep the href on a real route and scroll here.
+  const scrollToLoans = (event: { preventDefault: () => void }): void => {
+    const section = document.getElementById("loans-section");
+    if (section === null) return;
+    event.preventDefault();
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+
   const copy = async (text: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);
@@ -405,113 +448,273 @@ export function LoanArea(props: LoanAreaProps) {
   };
 
   return (
-    <div className="loans-layout">
-      <aside className="loan-list" aria-label="Loans">
-        <div className="row">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setRefreshKey((value) => value + 1)}
+    <div className="dash">
+      <aside className="dash-sidebar" aria-label="Dashboard">
+        <a className="dash-brand" href="#/">
+          loanshark
+        </a>
+        <nav className="dash-nav" aria-label="Dashboard sections">
+          <span className="dash-nav-label">Loans</span>
+          <a href="#/loans" aria-current={selected === null ? "page" : undefined}>
+            Overview
+          </a>
+          <a
+            href="#/loans"
+            onClick={scrollToLoans}
+            aria-current={selected !== null ? "page" : undefined}
           >
-            Refresh
-          </button>
-          <span className="muted">
-            {controller === null ? "contracts: not deployed" : "10 s auto-refresh"}
-          </span>
-        </div>
-        <div className="row">
-          <input
-            aria-label="Loan id"
-            placeholder="0x loan id"
-            value={addId}
-            onChange={(event) => setAddId(event.target.value)}
-          />
-          <button type="button" onClick={addLoanById}>
-            Add loan
-          </button>
-        </div>
-        {book.length === 0 ? (
-          <p className="muted">
-            No loan in this session yet. Accept an offer in the borrower view, or add a loan id to
-            view it read-only.
+            Your loans
+          </a>
+          <a href="#/setup">Setup</a>
+          <a href="#/diagnostics">Diagnostics</a>
+        </nav>
+        <div className="dash-wallet">
+          <span className="dash-wallet-label">Wallet</span>
+          <p className="dash-wallet-address" title={walletAddress ?? "Not connected"}>
+            {walletAddress === null ? "Not connected" : shortAddress(walletAddress)}
           </p>
-        ) : (
-          <ul className="loan-cards">
-            {book.map((loan) => {
-              const read = reads[loan.loanId];
-              const terms = read?.status === "ok" ? read.loan.terms : loan.terms;
-              const state =
-                read === undefined ? "UNKNOWN" : read.status === "ok" ? read.loan.state : "UNKNOWN";
-              const role = ROLE_OF(walletAddress, terms, state);
-              const overdue =
-                read?.status === "ok" &&
-                read.loan.state === "Active" &&
-                read.loan.latestBlockTime !== null &&
-                read.loan.terms !== null &&
-                read.loan.latestBlockTime > read.loan.terms.dueDate + read.loan.terms.graceSeconds;
-              const chip = statusChip(role, state, overdue);
-              return (
-                <li key={loan.loanId}>
-                  <a
-                    className={`loan-card${selected?.loanId === loan.loanId ? " selected" : ""}`}
-                    href={loanHref(loan.loanId)}
-                  >
-                    <span className="loan-card-id">{loan.loanId.slice(0, 10)}...</span>
-                    <span className={chip.className}>{chip.label}</span>
-                    <span className="muted small">{role}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {deployment.settlement === null && (
-          <p className="notice">Contracts: not deployed. Every money action is disabled.</p>
-        )}
+          <a className="dash-wallet-cta" href="#/setup">
+            {walletAddress === null ? "Connect wallet" : "Manage wallet"}
+          </a>
+        </div>
       </aside>
 
-      <section className="loan-main" aria-label="Selected loan">
-        {notice !== null && <p className="notice">{notice}</p>}
-        {selected === null ? (
-          <p className="muted">Select a loan on the left, or accept an offer to create one.</p>
-        ) : (
-          <LoanView
-            loan={selected}
-            read={selectedRead}
-            walletAddress={walletAddress}
-            walletEvm={walletEvm}
-            controller={controller}
-            deployment={deployment}
-            busy={busy}
-            outcome={outcome}
-            repayText={repayText}
-            setRepayText={setRepayText}
-            onAction={runAction}
-            onCopy={copy}
-            onExport={exportEvidence}
-            deps={deps}
-            tokens={tokens}
-            sentRequests={sentRequests}
-            onRequestSent={onRequestSent}
-            onTermsAgreed={onTermsAgreed}
-          />
-        )}
-        {exported !== null && (
-          <div className="panel">
-            <h3>Evidence export</h3>
-            <p className="muted">
-              Paste this block into <code>docs/evidence/phase-11-owner-run.md</code>. Nothing here
-              is invented; it reflects this session only.
-            </p>
-            <div className="row">
-              <button type="button" onClick={() => void copy(exported)}>
-                Copy evidence JSON
-              </button>
-            </div>
-            <pre>{exported}</pre>
+      <div className="dash-main">
+        <header className="dash-head">
+          <div className="dash-breadcrumb">Loans / {selected === null ? "Overview" : "Loan"}</div>
+          <div className="dash-head-row">
+            <h1 className="dash-title">
+              {selected === null ? "Overview" : `Loan ${selected.loanId.slice(0, 10)}...`}
+            </h1>
+            <span className={`dash-live${deployment.settlement === null ? " offline" : ""}`}>
+              <span className="dash-live-dot" aria-hidden="true" />
+              {deployment.settlement === null
+                ? "Not deployed"
+                : `Live - Diana ${deployment.chainId}`}
+            </span>
           </div>
-        )}
-      </section>
+        </header>
+
+        <div className="dash-notice">
+          <span className="dash-notice-icon" aria-hidden="true">
+            !
+          </span>
+          <p>
+            <strong>Testnet mode</strong> - this app runs on QoreChain Diana. Every amount is a test
+            token with no monetary value. Request and offer contents are sealed off-chain;
+            settlement is public on-chain.
+          </p>
+        </div>
+
+        <div className="dash-stats">
+          <div className="dash-stat">
+            <span className="dash-stat-label">Loans tracked</span>
+            <span className="dash-stat-value">{stats.count}</span>
+            <span className="dash-stat-note">in this browser session</span>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-label">Total principal</span>
+            <span className="dash-stat-value">
+              {stats.count === 0
+                ? "None"
+                : `${formatAmount(stats.principal, stats.decimals)} ${stats.label}`}
+            </span>
+            <span className="dash-stat-note">primary token only</span>
+          </div>
+          <div className={`dash-stat${stats.active > 0 ? " accent" : ""}`}>
+            <span className="dash-stat-label">Active loans</span>
+            <span className="dash-stat-value">{stats.active}</span>
+            <span className="dash-stat-note">
+              {stats.active > 0 ? "repaying now" : "nothing active"}
+            </span>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-label">Wallet</span>
+            {walletAddress === null ? (
+              <a className="dash-stat-value dash-stat-link" href="#/setup">
+                Connect wallet
+              </a>
+            ) : (
+              <span className="dash-stat-value dash-stat-address">
+                {shortAddress(walletAddress)}
+              </span>
+            )}
+            <span className="dash-stat-note">
+              {walletAddress === null ? "QoreX, coin-60 account" : "native account read"}
+            </span>
+          </div>
+        </div>
+
+        <div className="dash-grid">
+          <section className="dash-card" aria-labelledby="activity-title">
+            <div className="dash-card-head">
+              <h2 id="activity-title">Recent activity</h2>
+              <a className="dash-card-link" href="#/loans" onClick={scrollToLoans}>
+                View all
+              </a>
+            </div>
+            {recent.length === 0 ? (
+              <p className="dash-empty">No activity yet. Create or open a loan to get started.</p>
+            ) : (
+              <ul className="dash-activity">
+                {recent.map((entry) => (
+                  <li key={`${entry.loanId}-${entry.id}`}>
+                    <span className="dash-activity-action">{entry.action}</span>
+                    <code>{entry.loanId.slice(0, 10)}...</code>
+                    <span className={entry.lifecycle === "Confirmed" ? "chip good" : "chip"}>
+                      {entry.lifecycle}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="dash-card" aria-labelledby="started-title">
+            <div className="dash-card-head">
+              <h2 id="started-title">Get started</h2>
+            </div>
+            <ol className="dash-steps">
+              <li>
+                <span>01</span>
+                <a href="#/setup">Set up QoreX and the seal account</a>
+              </li>
+              <li>
+                <span>02</span>
+                <a href="#/setup">Create or accept a sealed offer</a>
+              </li>
+              <li>
+                <span>03</span>
+                <a href="#/loans" onClick={scrollToLoans}>
+                  Track and settle the loan
+                </a>
+              </li>
+            </ol>
+          </section>
+        </div>
+
+        <section className="dash-loans" id="loans-section" aria-labelledby="loans-title">
+          <div className="dash-section-head">
+            <h2 id="loans-title">Your loans</h2>
+            <span className="muted small">{stats.count} tracked</span>
+          </div>
+          <div className="loans-layout">
+            <aside className="loan-list" aria-label="Loans">
+              <div className="row">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => setRefreshKey((value) => value + 1)}
+                >
+                  Refresh
+                </button>
+                <span className="muted">
+                  {controller === null ? "contracts: not deployed" : "10 s auto-refresh"}
+                </span>
+              </div>
+              <div className="row">
+                <input
+                  aria-label="Loan id"
+                  placeholder="0x loan id"
+                  value={addId}
+                  onChange={(event) => setAddId(event.target.value)}
+                />
+                <button type="button" onClick={addLoanById}>
+                  Add loan
+                </button>
+              </div>
+              {book.length === 0 ? (
+                <p className="muted">
+                  No loan in this session yet. Accept an offer in the borrower view, or add a loan
+                  id to view it read-only.
+                </p>
+              ) : (
+                <ul className="loan-cards">
+                  {book.map((loan) => {
+                    const read = reads[loan.loanId];
+                    const terms = read?.status === "ok" ? read.loan.terms : loan.terms;
+                    const state =
+                      read === undefined
+                        ? "UNKNOWN"
+                        : read.status === "ok"
+                          ? read.loan.state
+                          : "UNKNOWN";
+                    const role = ROLE_OF(walletAddress, terms, state);
+                    const overdue =
+                      read?.status === "ok" &&
+                      read.loan.state === "Active" &&
+                      read.loan.latestBlockTime !== null &&
+                      read.loan.terms !== null &&
+                      read.loan.latestBlockTime >
+                        read.loan.terms.dueDate + read.loan.terms.graceSeconds;
+                    const chip = statusChip(role, state, overdue);
+                    return (
+                      <li key={loan.loanId}>
+                        <a
+                          className={`loan-card${selected?.loanId === loan.loanId ? " selected" : ""}`}
+                          href={loanHref(loan.loanId)}
+                        >
+                          <span className="loan-card-id">{loan.loanId.slice(0, 10)}...</span>
+                          <span className={chip.className}>{chip.label}</span>
+                          <span className="muted small">{role}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {deployment.settlement === null && (
+                <p className="notice">Contracts: not deployed. Every money action is disabled.</p>
+              )}
+            </aside>
+
+            <section className="loan-main" aria-label="Selected loan">
+              {notice !== null && <p className="notice">{notice}</p>}
+              {selected === null ? (
+                <p className="muted">
+                  Select a loan on the left, or accept an offer to create one.
+                </p>
+              ) : (
+                <LoanView
+                  loan={selected}
+                  read={selectedRead}
+                  walletAddress={walletAddress}
+                  walletEvm={walletEvm}
+                  controller={controller}
+                  deployment={deployment}
+                  busy={busy}
+                  outcome={outcome}
+                  repayText={repayText}
+                  setRepayText={setRepayText}
+                  onAction={runAction}
+                  onCopy={copy}
+                  onExport={exportEvidence}
+                  deps={deps}
+                  tokens={tokens}
+                  sentRequests={sentRequests}
+                  onRequestSent={onRequestSent}
+                  onTermsAgreed={onTermsAgreed}
+                />
+              )}
+              {exported !== null && (
+                <div className="panel">
+                  <h3>Evidence export</h3>
+                  <p className="muted">
+                    Paste this block into <code>docs/evidence/phase-11-owner-run.md</code>. Nothing
+                    here is invented; it reflects this session only.
+                  </p>
+                  <div className="row">
+                    <button type="button" onClick={() => void copy(exported)}>
+                      Copy evidence JSON
+                    </button>
+                  </div>
+                  <pre>{exported}</pre>
+                </div>
+              )}
+            </section>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

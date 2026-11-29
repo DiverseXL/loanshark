@@ -389,7 +389,7 @@ export function App() {
       : null;
 
   return (
-    <>
+    <div className="app-shell" data-route={route.name}>
       <a className="skip-link" href="#main-content">
         skip to content
       </a>
@@ -987,6 +987,6 @@ export function App() {
           </p>
         </footer>
       </div>
-    </>
+    </div>
   );
 }

@@ -90,6 +90,20 @@ is four sharks rather than the upstream default school.
 - The wordmark is lower-case `loanshark` in Major Mono Display and links to
   `#/` from every route's top bar.
 
+### 6. Amendment 2026-11-28: hero restyle and the light scene
+
+The hero was restyled after owner review. The layout now follows the supplied
+Kite reference (paper stage, olive accent, centered pill nav, badge, large
+sans-serif headline and two pill actions). The animation uses upstream's light
+chat-hero configuration at the same pinned commit (`pages/light.ts`,
+`pages/query.ts`): seven sharks, `theme: "light"`, `contain: true` and the
+upstream automatic fish population. The navy translucent scrim in decision 4 is
+replaced by upstream's paper pool. The four-shark cast in decision 3 is
+superseded. The vendored copy remains unmodified; the landing route is paper
+while the product routes keep the navy shell. The addendum in
+`docs/evidence/phase-12-result.md` records the checks; the visual review is
+still owner-supplied and PENDING.
+
 ## Consequences
 
 - The repository carries about 2,400 lines of upstream code it did not write.
