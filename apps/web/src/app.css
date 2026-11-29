@@ -798,42 +798,48 @@ body {
   }
 }
 
-/* ------------------------------------------------- landing redesign
-   The landing route follows the Kite reference: warm paper, olive accents,
-   a floating pill nav and a large grotesk headline. The ascii-sharks canvas
-   paints its own #f7f6f3 stage, so the paper value below matches it exactly.
-   Scoped to data-route="landing" so the product routes keep the navy shell. */
+/* ------------------------------------------------- landing theme
+   Step 12b: the landing uses the product shell's navy and teal only. No cream,
+   paper or white panel appears on this route. Body text is 16px or larger,
+   line length is capped, and every text/background pair declared below is
+   asserted at WCAG AA or better in apps/web/test/landing-theme.test.ts.
+   Scoped to data-route="landing" so the product routes keep the same shell. */
 
 .landing {
-  --landing-paper: #f7f6f3;
-  --landing-ink: #171a10;
-  --landing-soft: #5d6253;
-  --landing-faint: #6f7466;
-  --landing-olive: #58661f;
-  --landing-olive-deep: #434f17;
-  --landing-olive-wash: #e8ecd5;
-  --landing-line: rgba(23, 26, 16, 0.12);
+  --landing-bg: #090917;
+  --landing-surface: #0d0d20;
+  --landing-surface-2: #12122a;
+  --landing-ink: #e8eaf6;
+  --landing-soft: #c3c7dd;
+  --landing-faint: #a9acc4;
+  --landing-teal: #40e0d0;
+  --landing-teal-deep: #2fa89c;
+  --landing-line: #2a2b45;
   --landing-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --landing-ease: cubic-bezier(0.23, 1, 0.32, 1);
   min-height: 100vh;
-  background: var(--landing-paper);
+  margin: 0;
+  font-size: 16px;
+  background: var(--landing-bg);
   color: var(--landing-ink);
 }
 
 .app-shell[data-route="landing"] .testnet-banner {
-  background: var(--landing-olive-deep);
-  color: var(--landing-paper);
+  background: rgba(64, 224, 208, 0.12);
+  color: var(--landing-ink);
   font-family: var(--landing-sans);
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   padding: 9px 12px;
+  border-bottom: 1px solid var(--landing-line);
 }
 
 .app-shell[data-route="landing"] .page {
   max-width: none;
   padding: 0;
-  background: var(--landing-paper);
+  background: var(--landing-bg);
   color: var(--landing-ink);
   font-family: var(--landing-sans);
 }
@@ -843,11 +849,6 @@ body {
   display: none;
 }
 
-.landing {
-  margin: 0;
-  background: var(--landing-paper);
-}
-
 /* The hero ---------------------------------------------------------- */
 
 .landing .hero {
@@ -855,7 +856,7 @@ body {
   display: block;
   place-items: initial;
   overflow: hidden;
-  background: var(--landing-paper);
+  background: var(--landing-bg);
   border-bottom: 1px solid var(--landing-line);
 }
 
@@ -880,7 +881,7 @@ body {
   font: 600 16px var(--mono);
 }
 
-/* The upstream light page keeps a calm pool in the middle for a headline. */
+/* A calm pool in the middle keeps the headline readable over the canvas. */
 .landing .hero-pool {
   position: absolute;
   inset: 0;
@@ -888,9 +889,9 @@ body {
   pointer-events: none;
   background: radial-gradient(
     ellipse 46% 38% at 50% 52%,
-    rgba(247, 246, 243, 0.94) 0%,
-    rgba(247, 246, 243, 0.72) 52%,
-    rgba(247, 246, 243, 0) 100%
+    rgba(9, 9, 23, 0.94) 0%,
+    rgba(9, 9, 23, 0.72) 52%,
+    rgba(9, 9, 23, 0) 100%
   );
 }
 
@@ -923,9 +924,9 @@ body {
   gap: 2px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(23, 26, 16, 0.07);
-  box-shadow: 0 10px 30px rgba(23, 26, 16, 0.05);
+  background: rgba(13, 13, 32, 0.72);
+  border: 1px solid var(--landing-line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(12px);
 }
 
@@ -933,33 +934,34 @@ body {
   padding: 10px 20px;
   border-radius: 999px;
   font-family: var(--landing-sans);
-  font-size: 0.95rem;
+  font-size: 16px;
   font-weight: 500;
-  color: var(--landing-ink);
+  color: var(--landing-soft);
   text-decoration: none;
   transition: background 150ms ease;
 }
 
 .landing .hero-nav-links a:hover {
-  background: #ffffff;
+  background: var(--landing-surface-2);
+  color: var(--landing-ink);
 }
 
 .landing .hero-nav-cta {
   justify-self: end;
   padding: 12px 22px;
   border-radius: 999px;
-  background: var(--landing-olive);
-  color: var(--landing-paper);
+  background: var(--landing-teal);
+  color: var(--landing-bg);
   font-family: var(--landing-sans);
-  font-size: 0.95rem;
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   transition: background 150ms ease;
 }
 
 .landing .hero-nav-cta:hover {
-  background: var(--landing-olive-deep);
-  color: var(--landing-paper);
+  background: var(--landing-teal-deep);
+  color: var(--landing-bg);
 }
 
 .landing .hero-copy {
@@ -985,11 +987,11 @@ body {
   margin: 0 0 clamp(22px, 3vw, 34px);
   padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(88, 102, 31, 0.14);
-  background: var(--landing-olive-wash);
-  color: #48581b;
+  border: 1px solid rgba(64, 224, 208, 0.28);
+  background: rgba(64, 224, 208, 0.08);
+  color: var(--landing-teal);
   font-family: var(--landing-sans);
-  font-size: 0.7rem;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -999,8 +1001,8 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #5f8a24;
-  box-shadow: 0 0 0 3px rgba(95, 138, 36, 0.18);
+  background: var(--landing-teal);
+  box-shadow: 0 0 0 3px rgba(64, 224, 208, 0.18);
 }
 
 .landing .hero-title {
@@ -1021,16 +1023,16 @@ body {
   font-weight: 400;
   line-height: 1.45;
   letter-spacing: -0.01em;
-  color: var(--landing-soft);
+  color: var(--landing-teal);
 }
 
 .landing .hero-small {
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: 46ch;
   font-family: var(--landing-sans);
-  font-size: 0.95rem;
+  font-size: 16px;
   line-height: 1.6;
-  color: var(--landing-faint);
+  color: var(--landing-soft);
 }
 
 .landing .hero-actions {
@@ -1047,11 +1049,11 @@ body {
   gap: 8px;
   padding: 15px 26px;
   border-radius: 999px;
-  border: 1px solid var(--landing-olive);
-  background: var(--landing-olive);
-  color: var(--landing-paper);
+  border: 1px solid var(--landing-teal);
+  background: var(--landing-teal);
+  color: var(--landing-bg);
   font-family: var(--landing-sans);
-  font-size: 0.98rem;
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   transition: background 150ms ease;
@@ -1064,14 +1066,15 @@ body {
 }
 
 .landing .hero-button:hover {
-  background: var(--landing-olive-deep);
-  border-color: var(--landing-olive-deep);
-  color: var(--landing-paper);
+  background: var(--landing-teal-deep);
+  border-color: var(--landing-teal-deep);
+  color: var(--landing-bg);
 }
 
 .landing .hero-button + .hero-button {
-  background: var(--landing-olive-deep);
-  border-color: var(--landing-olive-deep);
+  background: transparent;
+  border-color: var(--landing-teal);
+  color: var(--landing-teal);
 }
 
 .landing .hero-toggle {
@@ -1082,152 +1085,23 @@ body {
   background: transparent;
   color: var(--landing-faint);
   font-family: var(--landing-sans);
-  font-size: 0.8rem;
+  font-size: 14px;
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .landing .hero-toggle:hover {
-  color: var(--landing-olive-deep);
+  color: var(--landing-teal);
 }
 
-/* The sections below the hero -------------------------------------- */
-
-.landing .landing-section {
-  border-bottom: 1px solid var(--landing-line);
-}
-
-.landing .landing-section h2 {
-  font-family: var(--landing-sans);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--landing-ink);
-}
-
-.landing .muted {
-  opacity: 1;
-  color: var(--landing-faint);
-}
-
-.landing .landing-section a,
-.landing .credits a {
-  color: var(--landing-olive-deep);
-}
-
-.landing .step h3 {
-  font-family: var(--landing-sans);
-  color: var(--landing-olive-deep);
-}
-
-.landing .step-number {
-  font-family: var(--landing-sans);
-  color: var(--landing-olive);
-}
-
-.landing .tag {
-  border-color: var(--landing-line);
-  color: var(--landing-soft);
-  font-family: var(--landing-sans);
-}
-
-.landing .tag.private {
-  border-color: #9db08a;
-  color: #43521f;
-  background: #eef2e2;
-}
-
-.landing .tag.public {
-  border-color: #d8cba4;
-  color: #6b5620;
-  background: #f5efdd;
-}
-
-.landing .table-scroll,
-.landing .live-contracts {
-  border-color: var(--landing-line);
-  background: #ffffff;
-}
-
-.landing .footprint-table th,
-.landing .footprint-table td {
-  border-bottom-color: var(--landing-line);
-}
-
-.landing .footprint-table thead th {
-  background: #eeece2;
-  color: var(--landing-olive-deep);
-}
-
-.landing .badge {
-  font-family: var(--landing-sans);
-}
-
-.landing .badge.good {
-  color: #3c6b2b;
-}
-
-.landing .badge.bad {
-  color: #8f2f1d;
-}
-
-.landing .badge.pending {
-  color: #7a5b00;
-}
-
-.landing .evidence-path {
-  color: var(--landing-faint);
-}
-
-.landing .notice {
-  border: 1px solid var(--landing-line);
-  border-left: 4px solid var(--landing-olive);
-  background: #f1eee3;
-}
-
-.landing .landing-footer {
-  color: var(--landing-soft);
-  font-family: var(--landing-sans);
-}
-
-.landing .landing-footer .footer-wordmark {
-  font-family: var(--landing-sans);
-  color: var(--landing-ink);
-}
-
-.landing .landing-footer a {
-  color: var(--landing-olive-deep);
-}
-
-@media (max-width: 760px) {
-  .landing .hero-nav {
-    grid-template-columns: 1fr auto;
-  }
-
-  .landing .hero-nav-links {
-    display: none;
-  }
-
-  .landing .hero,
-  .landing .hero-scene {
-    min-height: 82vh;
-  }
-}
-
-.landing a:focus-visible,
-.landing button:focus-visible {
-  outline-color: var(--landing-olive);
-}
-
-/* Section rhythm and the pieces below the hero ---------------------- */
-
-.landing {
-  --landing-ease: cubic-bezier(0.23, 1, 0.32, 1);
-}
+/* Section rhythm ---------------------------------------------------- */
 
 .landing .landing-section {
   max-width: 1120px;
+  margin: 0 auto;
   padding: clamp(56px, 8vw, 104px) 20px;
+  border-bottom: 1px solid var(--landing-line);
 }
 
 .landing .section-head {
@@ -1238,27 +1112,39 @@ body {
 }
 
 .landing .eyebrow {
-  font-size: 0.68rem;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--landing-olive);
+  color: var(--landing-teal);
 }
 
 .landing .section-head h2 {
   margin: 0;
+  font-family: var(--landing-sans);
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.04em;
+  color: var(--landing-ink);
 }
 
 .landing .section-lede {
   margin: 0;
-  max-width: 60ch;
-  font-size: 1.02rem;
+  max-width: 62ch;
+  font-size: 17px;
   line-height: 1.6;
   color: var(--landing-soft);
+}
+
+.landing .muted {
+  opacity: 1;
+  color: var(--landing-faint);
+}
+
+.landing .landing-section a,
+.landing .credits a {
+  color: var(--landing-teal);
 }
 
 /* Steps */
@@ -1273,10 +1159,10 @@ body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 18px;
-  padding: 22px 22px 24px;
+  padding: 22px;
   border: 1px solid var(--landing-line);
   border-radius: 16px;
-  background: #fbfaf7;
+  background: var(--landing-surface);
 }
 
 .landing .step:last-child:nth-child(odd) {
@@ -1289,17 +1175,18 @@ body {
   min-width: 36px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid rgba(88, 102, 31, 0.28);
+  border: 1px solid rgba(64, 224, 208, 0.32);
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  color: var(--landing-olive);
+  color: var(--landing-teal);
 }
 
 .landing .step h3 {
   margin: 0 0 8px;
-  font-size: 1.05rem;
+  font-family: var(--landing-sans);
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--landing-ink);
@@ -1307,7 +1194,8 @@ body {
 
 .landing .step p {
   margin: 0 0 14px;
-  font-size: 0.92rem;
+  max-width: 52ch;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--landing-soft);
 }
@@ -1321,40 +1209,68 @@ body {
 
 .landing .tag {
   padding: 4px 9px;
-  font-size: 0.68rem;
-  letter-spacing: 0.01em;
-}
-
-/* Privacy table */
-
-.landing .table-scroll {
   border: 1px solid var(--landing-line);
-  border-radius: 14px;
-  background: #ffffff;
-  overflow-x: auto;
+  border-radius: 999px;
+  font-family: var(--landing-sans);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--landing-soft);
 }
 
-.landing .footprint-table {
-  min-width: 900px;
-  font-size: 0.8rem;
+.landing .tag.private {
+  border-color: rgba(64, 224, 208, 0.4);
+  background: rgba(64, 224, 208, 0.08);
+  color: var(--landing-teal);
 }
 
-.landing .footprint-table th,
-.landing .footprint-table td {
-  padding: 12px 14px;
-  line-height: 1.5;
+.landing .tag.public {
+  border-color: rgba(240, 198, 116, 0.4);
+  background: rgba(240, 198, 116, 0.08);
+  color: #f0c674;
 }
 
-.landing .footprint-table thead th {
-  background: #f1eee3;
+/* The plain-language privacy cards (Step 12b) */
+
+.landing .privacy-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.landing .privacy-card {
+  padding: 24px;
+  border: 1px solid var(--landing-line);
+  border-top: 2px solid var(--landing-teal);
+  border-radius: 16px;
+  background: var(--landing-surface);
+}
+
+.landing .privacy-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--landing-sans);
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--landing-olive-deep);
+  letter-spacing: -0.01em;
+  color: var(--landing-ink);
 }
 
-.landing .table-note {
-  margin: 12px 0 0;
-  font-size: 0.8rem;
+.landing .privacy-card p {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--landing-soft);
+}
+
+.landing .privacy-more {
+  margin: 22px 0 0;
+  font-size: 16px;
+}
+
+.landing .privacy-more a {
+  color: var(--landing-teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Deployment and status */
@@ -1366,15 +1282,15 @@ body {
   padding: 24px;
   border: 1px solid var(--landing-line);
   border-radius: 16px;
-  background: #fbfaf7;
+  background: var(--landing-surface);
 }
 
 .landing .deployment-card.empty {
-  border-left: 3px solid var(--landing-olive);
+  border-left: 3px solid var(--landing-teal);
 }
 
 .landing .deployment-label {
-  font-size: 0.66rem;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1407,28 +1323,53 @@ body {
   padding: 20px;
   border: 1px solid var(--landing-line);
   border-radius: 14px;
-  background: #fbfaf7;
+  background: var(--landing-surface);
 }
 
 .landing .status-item .badge {
   padding: 3px 8px;
-  font-size: 0.62rem;
+  font-size: 11px;
   letter-spacing: 0.06em;
 }
 
 .landing .status-item strong {
-  font-size: 0.98rem;
+  font-size: 17px;
 }
 
 .landing .status-item p {
   margin: 0;
-  font-size: 0.86rem;
+  max-width: 58ch;
+  font-size: 16px;
   line-height: 1.55;
 }
 
+.landing .badge {
+  font-family: var(--landing-sans);
+}
+
+.landing .badge.good {
+  color: var(--landing-teal);
+}
+
+.landing .badge.bad {
+  color: #ff9b9b;
+}
+
+.landing .badge.pending {
+  color: #f0c674;
+}
+
 .landing .evidence-path {
-  font-size: 0.68rem;
+  font-size: 12px;
+  color: var(--landing-faint);
   word-break: break-all;
+}
+
+.landing .notice {
+  border: 1px solid var(--landing-line);
+  border-left: 4px solid var(--landing-teal);
+  border-radius: 8px;
+  background: rgba(64, 224, 208, 0.06);
 }
 
 /* FAQ */
@@ -1449,7 +1390,7 @@ body {
   padding: 20px 4px;
   list-style: none;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 17px;
   font-weight: 500;
   color: var(--landing-ink);
 }
@@ -1461,7 +1402,7 @@ body {
 .landing .faq-marker {
   font-size: 1.25rem;
   line-height: 1;
-  color: var(--landing-olive);
+  color: var(--landing-teal);
   transition: transform 180ms var(--landing-ease);
 }
 
@@ -1472,8 +1413,8 @@ body {
 .landing .faq-item p {
   margin: 0;
   padding: 0 48px 22px 4px;
-  max-width: 75ch;
-  font-size: 0.94rem;
+  max-width: 70ch;
+  font-size: 16px;
   line-height: 1.65;
   color: var(--landing-soft);
 }
@@ -1488,12 +1429,14 @@ body {
 
 .landing .built-grid p {
   margin: 0;
+  max-width: 64ch;
+  font-size: 16px;
   line-height: 1.65;
   color: var(--landing-soft);
 }
 
 .landing .credits {
-  font-size: 0.88rem;
+  font-size: 16px;
 }
 
 .landing .landing-cta {
@@ -1504,32 +1447,36 @@ body {
   max-width: 1080px;
   margin: clamp(48px, 7vw, 88px) auto 8px;
   padding: clamp(32px, 4vw, 48px);
-  border: 1px solid rgba(88, 102, 31, 0.2);
+  border: 1px solid rgba(64, 224, 208, 0.24);
   border-radius: 20px;
-  background: linear-gradient(135deg, #eef1e1 0%, #f7f6f3 68%);
+  background: linear-gradient(135deg, var(--landing-surface) 0%, var(--landing-bg) 68%);
 }
 
 .landing .landing-cta h2 {
   margin: 10px 0 8px;
+  font-family: var(--landing-sans);
   font-size: clamp(1.8rem, 3.4vw, 2.6rem);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.04em;
+  color: var(--landing-ink);
 }
 
 .landing .landing-cta p {
   margin: 0;
-  max-width: 52ch;
-  color: var(--landing-soft);
+  max-width: 56ch;
+  font-size: 16px;
   line-height: 1.6;
+  color: var(--landing-soft);
 }
 
 .landing .cta-button {
   flex: none;
   padding: 15px 26px;
   border-radius: 999px;
-  background: var(--landing-olive);
-  color: var(--landing-paper);
+  background: var(--landing-teal);
+  color: var(--landing-bg);
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1542,14 +1489,44 @@ body {
   transform: scale(0.97);
 }
 
+.landing .landing-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+  font-family: var(--landing-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--landing-soft);
+}
+
+.landing .landing-footer .footer-wordmark {
+  font-family: var(--landing-sans);
+  color: var(--landing-ink);
+}
+
+.landing .landing-footer a {
+  color: var(--landing-teal);
+}
+
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline-color: var(--landing-teal);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .landing .cta-button:hover {
-    background: var(--landing-olive-deep);
-    color: var(--landing-paper);
+    background: var(--landing-teal-deep);
+    color: var(--landing-bg);
   }
 
   .landing .faq-item summary:hover {
-    color: var(--landing-olive-deep);
+    color: var(--landing-teal);
+  }
+}
+
+@media (max-width: 900px) {
+  .landing .privacy-cards {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1567,6 +1544,21 @@ body {
   .landing .landing-cta {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing .hero-nav {
+    grid-template-columns: 1fr auto;
+  }
+
+  .landing .hero-nav-links {
+    display: none;
+  }
+
+  .landing .hero,
+  .landing .hero-scene {
+    min-height: 82vh;
   }
 }
 

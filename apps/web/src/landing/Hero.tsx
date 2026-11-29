@@ -5,10 +5,12 @@
 // unmount so it cannot keep running behind another route. jsdom has no canvas,
 // so tests inject a labelled MOCK loader through `engineLoader`.
 //
-// The cast and options are the ones upstream ships for its light chat hero
-// (`pages/light.ts`, pinned in VENDORED.md): seven sharks kept inside the
-// canvas, paper stage, the cursor as a predator. Only `still` is ours, so the
-// pause control and reduced motion keep meaning what they say.
+// The cast is upstream's seven-shark hero (`pages/light.ts`, pinned in
+// VENDORED.md): the sharks are kept inside the canvas and the cursor is a
+// predator. The stage is dark, because Step 12b moved the landing to the same
+// navy as the product shell and no light panel is allowed on this route. Only
+// `still` is ours, so the pause control and reduced motion keep meaning what
+// they say.
 
 import type { OceanOptions, SharkSpec } from "@loanshark/ascii-sharks";
 import { useEffect, useRef, useState } from "react";
@@ -70,7 +72,7 @@ export function Hero({
           const canvas = canvasRef.current;
           if (cancelled || canvas === null) return;
           engine = new module.OceanEngine(canvas, [...CAST], {
-            theme: "light",
+            theme: "dark",
             contain: true,
             pointer: true,
             clearCentre: true,
