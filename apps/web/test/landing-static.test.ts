@@ -6,7 +6,6 @@
 // justify the claim.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRIVACY_SUMMARY } from "../src/landing/privacy-summary.js";
 import { LANDING_STATUS, type LandingState } from "../src/landing/status.js";

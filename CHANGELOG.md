@@ -4,6 +4,20 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 12b: plain-language privacy summary and the full-table route
+
+Changed:
+
+- The landing page's fourteen-row privacy table is replaced by three side-by-side cards (stacked on narrow screens) under "What's private, and what isn't", with the line that encryption protects what you write but does not hide that a loan happened. The copy is a typed constant in `apps/web/src/landing/privacy-summary.ts`, checked by a test for internal jargon and for the "we do not claim private transfers" sentence.
+- The full generated table moves to its own `#/privacy` route, lazily loaded, with the shared wordmark, a back link, a visible technical-reference caption, a sticky header row and horizontal scrolling contained inside the table wrapper.
+- Every landing section uses the product shell's navy and teal instead of the earlier paper and olive: no cream, paper or white panel remains, body copy is 16px or larger with capped line length, and the hero canvas paints the dark stage. Ten text/background pairs are asserted at WCAG AA or better by computing their contrast ratios in `apps/web/test/landing-theme.test.ts`.
+- `apps/web/test/landing.test.tsx` gains the card and link checks and no longer looks for a table on `#/`; `apps/web/test/privacy-page.test.tsx` covers the new route; `scripts/check-web-bundle.mjs` scans the new chunk for external URLs.
+- The acceptance matrix C32 row, the evidence index, limitation 61 and this changelog record the change. Evidence is `docs/evidence/phase-12b-result.md`.
+
+Not verified:
+
+- No browser run and no screenshot. The palette and contrast are asserted from the CSS, not observed. The owner checklist remains blank.
+
 ### Step 12a: landing and loans dashboard redesign
 
 Changed:
