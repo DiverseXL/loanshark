@@ -6,13 +6,13 @@
 //
 // What this covers: the real h1 text, the tagline, both links, lazy creation
 // and teardown, the reduced-motion default and the pause toggle, the deployment
-// status variants, and that the privacy table is the footprint module rather
-// than a hand-written copy.
+// status variants, and the three plain-language privacy cards that replaced the
+// generated table (the table now lives on #/privacy).
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FOOTPRINT_ACTIONS } from "@loanshark/privacy-footprint";
 import { Landing } from "../src/landing/Landing.js";
+import { PRIVACY_SUMMARY } from "../src/landing/privacy-summary.js";
 import type { SharkEngineModule } from "../src/landing/Hero.js";
 import { NOT_DEPLOYED } from "../src/negotiation/deployment.js";
 
@@ -174,14 +174,29 @@ describe("what is live", () => {
   });
 });
 
-describe("private and public table", () => {
-  it("has one row per footprint action, with the module's labels", async () => {
+describe("privacy summary", () => {
+  it("renders the heading, the lede and the three cards", async () => {
     renderLanding();
-    const table = await screen.findByRole("table");
-    const rows = table.querySelectorAll("tbody tr");
-    expect(rows).toHaveLength(FOOTPRINT_ACTIONS.length);
-    for (const [index, action] of FOOTPRINT_ACTIONS.entries()) {
-      expect(rows[index]?.querySelector("th")?.textContent).toBe(action.label);
+    expect(
+      await screen.findByRole("heading", { level: 2, name: PRIVACY_SUMMARY.heading }),
+    ).toBeDefined();
+    expect(screen.getByText(PRIVACY_SUMMARY.lede)).toBeDefined();
+    expect(PRIVACY_SUMMARY.cards).toHaveLength(3);
+    for (const card of PRIVACY_SUMMARY.cards) {
+      expect(screen.getByRole("heading", { level: 3, name: card.title })).toBeDefined();
+      expect(screen.getByText(card.body)).toBeDefined();
     }
+  });
+
+  it("links to the full table on its own route", async () => {
+    renderLanding();
+    const link = await screen.findByRole("link", { name: PRIVACY_SUMMARY.linkLabel });
+    expect(link.getAttribute("href")).toBe("#/privacy");
+  });
+
+  it("no longer renders the generated footprint table", async () => {
+    renderLanding();
+    expect(await screen.findByText(PRIVACY_SUMMARY.lede)).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

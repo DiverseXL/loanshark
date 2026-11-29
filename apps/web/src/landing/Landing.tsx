@@ -1,15 +1,16 @@
 // The landing route. Every claim on this page comes from a typed source: the
-// privacy table from @loanshark/privacy-footprint, the deployment state from
-// /deployment.json, and the build status from ./status.ts. Nothing here is
-// hand-copied, and no visual result is claimed.
+// privacy summary from ./privacy-summary.ts (the full table lives on
+// #/privacy), the deployment state from /deployment.json, and the build status
+// from ./status.ts. Nothing here is hand-copied, and no visual result is
+// claimed.
 
-import { FOOTPRINT_ACTIONS } from "@loanshark/privacy-footprint";
 import { useEffect, useState } from "react";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
 import { loadDeploymentConfig } from "../negotiation/deployment.js";
 import { Wordmark } from "../Wordmark.js";
 import type { EngineLoader } from "./Hero.js";
 import { Hero } from "./Hero.js";
+import { PRIVACY_SUMMARY } from "./privacy-summary.js";
 import { LANDING_STATUS } from "./status.js";
 
 const STEPS: ReadonlyArray<{
@@ -192,43 +193,27 @@ export function Landing({ engineLoader }: { readonly engineLoader?: EngineLoader
         </ol>
       </section>
 
-      <section id="privacy" className="landing-section" aria-labelledby="privacy-title">
+      <section
+        id="privacy"
+        className="landing-section landing-privacy"
+        aria-labelledby="privacy-title"
+      >
         <SectionHead
           eyebrow="The boundary"
           id="privacy-title"
-          title="private and public"
-          lede="One row per action, generated from packages/privacy-footprint. Addresses, amounts, timing and envelope sizes are not hidden by encryption."
+          title={PRIVACY_SUMMARY.heading}
+          lede={PRIVACY_SUMMARY.lede}
         />
-        <div className="table-scroll">
-          <table className="footprint-table">
-            <thead>
-              <tr>
-                <th scope="col">action</th>
-                <th scope="col">encrypted</th>
-                <th scope="col">relay sees</th>
-                <th scope="col">public on-chain</th>
-                <th scope="col">not claimed private</th>
-              </tr>
-            </thead>
-            <tbody>
-              {FOOTPRINT_ACTIONS.map((action) => (
-                <tr key={action.id}>
-                  <th scope="row">{action.label}</th>
-                  <td>{action.encryptedOffChain.join("; ")}</td>
-                  <td>{action.relaySees.join("; ")}</td>
-                  <td>
-                    {action.publicOnChain.length === 0
-                      ? "nothing"
-                      : action.publicOnChain.join("; ")}
-                  </td>
-                  <td>{action.notPrivate.join("; ")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="privacy-cards">
+          {PRIVACY_SUMMARY.cards.map((card) => (
+            <article key={card.title} className="privacy-card">
+              <h3>{card.title}</h3>
+              <p>{card.body}</p>
+            </article>
+          ))}
         </div>
-        <p className="muted table-note">
-          The table is data, not marketing: a test compares it with the footprint module.
+        <p className="privacy-more">
+          <a href={PRIVACY_SUMMARY.linkHref}>{PRIVACY_SUMMARY.linkLabel}</a>
         </p>
       </section>
 

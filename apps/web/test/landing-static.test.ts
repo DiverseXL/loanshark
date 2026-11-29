@@ -8,6 +8,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PRIVACY_SUMMARY } from "../src/landing/privacy-summary.js";
 import { LANDING_STATUS, type LandingState } from "../src/landing/status.js";
 
 const ROOT = new URL("../../../", import.meta.url);
@@ -49,6 +50,20 @@ describe("LANDING_STATUS", () => {
     }
     const proven = LANDING_STATUS.filter((item) => item.state === "PROVEN ON DIANA");
     expect(proven, "this phase must not promote anything to proven").toHaveLength(0);
+  });
+});
+
+describe("the landing privacy summary", () => {
+  const summary = JSON.stringify(PRIVACY_SUMMARY);
+
+  it("uses plain words: no internal identifiers, hash names or key names", () => {
+    for (const word of ["qor1", "keccak", "SHA", "ML-KEM", "calldata", "loanId"]) {
+      expect(new RegExp(`\\b${word}\\b`, "i").test(summary), word).toBe(false);
+    }
+  });
+
+  it("states that private transfers are not claimed", () => {
+    expect(summary).toContain("We do not claim private transfers.");
   });
 });
 
