@@ -184,6 +184,9 @@ importers:
       '@cosmjs/proto-signing':
         specifier: 0.39.0
         version: 0.39.0
+      '@loanshark/api':
+        specifier: workspace:*
+        version: link:apps/api
       '@loanshark/seal-account':
         specifier: workspace:*
         version: link:packages/seal-account

@@ -29,12 +29,12 @@ export type Route =
 
 /** The sidebar's entries, in display order. Overview is the dashboard at #/overview. */
 export const ROUTES: ReadonlyArray<{ readonly hash: string; readonly label: string }> = [
-  { hash: "#/overview", label: "Overview" },
+  { hash: "#/overview", label: "Home" },
   { hash: "#/loans", label: "Loans" },
-  { hash: "#/requests", label: "Requests" },
-  { hash: "#/setup", label: "Setup" },
+  { hash: "#/setup", label: "Setup details" },
   { hash: "#/diagnostics", label: "Diagnostics" },
   { hash: "#/readiness", label: "Readiness" },
+  { hash: "#/privacy", label: "Privacy details" },
 ];
 
 /** Parses a location hash into a route. An unknown hash is the landing route. */
@@ -42,7 +42,7 @@ export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").replace(/\/+$/, "");
   if (path === "") return { name: "landing" };
   if (path === "/privacy") return { name: "privacy" };
-  if (path === "/overview") return { name: "overview" };
+  if (path === "/overview" || path === "/home") return { name: "overview" };
   if (path === "/requests") return { name: "requests" };
   if (path === "/setup") return { name: "setup" };
   if (path === "/loans") return { name: "loans" };

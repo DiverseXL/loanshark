@@ -90,11 +90,13 @@ describe("landing hero", () => {
     expect(screen.getByRole("heading", { level: 1, name: "loanshark" })).toBeDefined();
     expect(screen.getByText("private one-to-one loans on QoreChain")).toBeDefined();
     expect(screen.getByText(/testnet demo, no real funds/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "open the app" }).getAttribute("href")).toBe("#/loans");
+    expect(screen.getByRole("link", { name: "open the app" }).getAttribute("href")).toBe(
+      "#/overview",
+    );
     expect(screen.getByRole("link", { name: "how it works" }).getAttribute("href")).toBe(
       "#how-it-works",
     );
-    expect(screen.getByText("DIANA TESTNET")).toBeDefined();
+    expect(screen.queryByText("DIANA TESTNET")).toBeNull();
     await waitFor(() => expect(MockEngine.created).toHaveLength(1));
   });
 

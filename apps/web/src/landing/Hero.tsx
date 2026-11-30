@@ -116,16 +116,12 @@ export function Hero({
           <a href="#status">status</a>
           <a href="#faq">faq</a>
         </nav>
-        <a className="hero-nav-cta" href="#/loans">
+        <a className="hero-nav-cta" href="#/overview">
           launch app
         </a>
       </header>
 
       <div className="hero-copy">
-        <span className="hero-badge">
-          <span className="hero-badge-dot" aria-hidden="true" />
-          DIANA TESTNET
-        </span>
         <h1 className="hero-title" id="landing-title">
           loanshark
         </h1>
@@ -134,7 +130,7 @@ export function Hero({
           sealed offers, signed terms, test-token settlement. testnet demo, no real funds.
         </p>
         <div className="hero-actions">
-          <a className="button hero-button primary" href="#/loans">
+          <a className="button hero-button primary" href="#/overview">
             open the app
           </a>
           <a className="button hero-button" href="#how-it-works">

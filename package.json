@@ -19,13 +19,14 @@
     "test-counts": "node scripts/test-counts.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "deployment:config": "node scripts/write-deployment-config.mjs",
-    "relay": "node scripts/run-relay.mjs",
+    "relay": "pnpm --filter @loanshark/api build && node scripts/run-relay.mjs",
     "build": "pnpm -r --if-present build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@cosmjs/amino": "0.39.0",
     "@cosmjs/proto-signing": "0.39.0",
+    "@loanshark/api": "workspace:*",
     "@loanshark/seal-account": "workspace:*",
     "@qorechain/qoreseal": "0.1.0",
     "@qorechain/qoresign": "0.2.0",

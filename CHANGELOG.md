@@ -4,6 +4,24 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 14b: dashboard visual revamp and shell fix
+
+Added:
+
+- One token set, the 40/34/18/15/13/12 type scale and the 4-to-48 spacing scale, with Instrument Serif 400 self-hosted from the pinned Fontsource package and used for page titles and KPI values (ADR-0022 addendum).
+- `apps/web/src/shell/AppShell.tsx`: a 240px sidebar with the Major Mono wordmark and the wallet pinned at the bottom, a breadcrumb, a serif h1, the four-state status pill and a banner slot for the testnet notice and the account-mismatch explanation.
+- `apps/web/src/dashboard/Overview.tsx`: four KPI cards (active loans, you owe, you have lent, wallet), the attention queue beside the setup steps (or next deadlines once setup is complete), the loans table and recent activity.
+- `apps/web/src/dashboard/LoansPage.tsx`: All/Borrowing/Lending tabs, a Needs action/Active/Closed filter, a search field and the shared `LoanTable`.
+- `apps/web/src/dashboard/RequestsPage.tsx`: each received and sent negotiation now carries its matching action; New request opens the existing form in a right-hand panel.
+- The loan detail now renders inside the shell header (breadcrumb, `Loan with <counterparty>`, role badge) with the money and next action side by side. `LoanArea` no longer draws a sidebar, heading or list.
+- Setup becomes a short guided checklist whose items link to the wallet, seal and public-record panels; its duplicate title and testnet strip are gone.
+- Fourteen headless Chrome screenshots in `docs/evidence/phase-14b-screens/`, the owner checklist and the result file.
+- The CSS budget moves from 48 KiB to 60 KiB after the new rules measured 53,979 bytes, recorded in ADR-0022.
+
+Not verified:
+
+- The screenshots show the disconnected state only; the connected visual check at 1440 px and 390 px, including the mismatch state, is PENDING in `docs/evidence/phase-14b-owner-checklist.md`. No transaction, signature or live chain write was made.
+
 ### Step 14: one shell, automatic loan discovery and the attention queue
 
 Added:

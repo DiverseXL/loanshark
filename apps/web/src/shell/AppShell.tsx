@@ -1,10 +1,10 @@
-// One shell for every product route (ADR-0022 decision 1, restyled in Step 14b).
+// One shell for every product route (ADR-0022 decision 1, restyled in Step 14b Addendum).
 //
-// A 240px sidebar with the wordmark, six sections and the wallet at the bottom;
-// a header with a mono breadcrumb, a serif page title, a status pill and the
-// refresh control; a banner slot for the testnet notice and the account
-// mismatch explanation. Setup, Diagnostics and Readiness render inside this
-// shell, so exactly one navigation landmark and one h1 exist per route.
+// A 240px sidebar with the wordmark, exactly two primary items (Home and Loans),
+// a collapsed Advanced group at the bottom, and the wallet; a header with a mono
+// breadcrumb, a serif page title, a status pill and the refresh control; a banner
+// slot for notices. Setup, Diagnostics and Readiness render inside this shell, so
+// exactly one navigation landmark and one h1 exist per route.
 
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -16,14 +16,19 @@ export interface NavEntry {
   readonly label: string;
 }
 
-export const NAV: readonly NavEntry[] = [
-  { key: "overview", href: "#/overview", label: "Overview" },
+export const PRIMARY_NAV: readonly NavEntry[] = [
+  { key: "overview", href: "#/overview", label: "Home" },
   { key: "loans", href: "#/loans", label: "Loans" },
-  { key: "requests", href: "#/requests", label: "Requests" },
-  { key: "setup", href: "#/setup", label: "Setup" },
+];
+
+export const ADVANCED_NAV: readonly NavEntry[] = [
+  { key: "setup", href: "#/setup", label: "Setup details" },
   { key: "diagnostics", href: "#/diagnostics", label: "Diagnostics" },
   { key: "readiness", href: "#/readiness", label: "Readiness" },
+  { key: "privacy", href: "#/privacy", label: "Privacy details" },
 ];
+
+export const NAV: readonly NavEntry[] = [...PRIMARY_NAV, ...ADVANCED_NAV];
 
 export interface WalletBalance {
   readonly label: string;
@@ -77,24 +82,14 @@ interface AppShellProps {
 const short = (value: string): string =>
   value.length <= 18 ? value : `${value.slice(0, 10)}...${value.slice(-6)}`;
 
-function CopyButton({
-  value,
-  label,
-}: {
-  readonly value: string;
-  readonly label: string;
-}) {
+function CopyButton({ value, label }: { readonly value: string; readonly label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
       className="link copy-button"
       onClick={() => {
-        if (
-          typeof navigator === "undefined" ||
-          navigator.clipboard === undefined
-        )
-          return;
+        if (typeof navigator === "undefined" || navigator.clipboard === undefined) return;
         void navigator.clipboard.writeText(value).then(() => {
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1200);
@@ -106,31 +101,6 @@ function CopyButton({
     </button>
   );
 }
-
-function GuardChip({
-  ok,
-  title,
-  children,
-}: {
-  readonly ok: boolean | null;
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  const className =
-    ok === true ? "chip good" : ok === false ? "chip bad" : "chip";
-  return (
-    <span className={className} title={title}>
-      {children}
-    </span>
-  );
-}
-
-const CHAIN_TITLE =
-  "QoreX must be on QoreChain Diana. Both the native lane and EVM chain 9800 are checked.";
-const IDENTITY_TITLE =
-  "The native qor1 account you have selected must be the same account as the Ethereum account QoreX uses for transactions. A coin-118 native account has no EVM address, so it cannot sign or send here.";
-const SEAL_TITLE =
-  "The seal account is the local key that opens private requests and offers. It is created and unlocked in Setup and never leaves your device.";
 
 function WalletBlock({
   wallet,
@@ -145,12 +115,8 @@ function WalletBlock({
     return (
       <section className="shell-wallet" aria-label="Wallet">
         <p className="shell-wallet-empty">Not connected.</p>
-        <button
-          type="button"
-          className="button primary shell-connect"
-          onClick={onConnect}
-        >
-          Connect Wallet
+        <button type="button" className="button primary shell-connect" onClick={onConnect}>
+          Connect QoreX wallet
         </button>
       </section>
     );
@@ -161,9 +127,7 @@ function WalletBlock({
         Wallet
       </h2>
       <div className="wallet-account">
-        <code title={wallet.nativeAddress ?? ""}>
-          {short(wallet.nativeAddress ?? "")}
-        </code>
+        <code title={wallet.nativeAddress ?? ""}>{short(wallet.nativeAddress ?? "")}</code>
         {wallet.nativeAddress !== null && (
           <CopyButton value={wallet.nativeAddress} label="the wallet address" />
         )}
@@ -171,53 +135,25 @@ function WalletBlock({
       {wallet.evmAddress !== null && (
         <div className="wallet-evm muted">
           evm <code title={wallet.evmAddress}>{short(wallet.evmAddress)}</code>
+          <CopyButton value={wallet.evmAddress} label="the EVM address" />
         </div>
       )}
-      <div className="wallet-chips">
-        <GuardChip ok={wallet.chainOk} title={CHAIN_TITLE}>
-          chain {wallet.chainOk === false ? "not ready" : wallet.chainLabel}
-        </GuardChip>
-        <GuardChip
-          ok={
-            wallet.identity === "match"
-              ? true
-              : wallet.identity === "unchecked"
-                ? null
-                : false
-          }
-          title={IDENTITY_TITLE}
-        >
-          identity{" "}
-          {wallet.identity === "match"
-            ? "match"
-            : wallet.identity.replace("-", " ")}
-        </GuardChip>
-        <GuardChip
-          ok={wallet.seal === "unlocked" ? true : null}
-          title={SEAL_TITLE}
-        >
-          seal {wallet.seal}
-        </GuardChip>
+      <div className="wallet-status-row">
+        <span className={wallet.chainOk ? "badge good" : "badge bad"}>
+          {wallet.chainOk ? `Diana (${wallet.chainLabel})` : "Wrong network"}
+        </span>
       </div>
       <dl className="wallet-balances">
         {wallet.balances.map((balance) => (
           <div key={balance.label} className="wallet-balance">
             <dt>{balance.label}</dt>
             <dd title={balance.address ?? balance.label}>
-              {balance.value === null ? (
-                <span className="unknown-inline">Unknown</span>
-              ) : (
-                balance.value
-              )}
+              {balance.value === null ? "—" : balance.value}
             </dd>
           </div>
         ))}
       </dl>
-      <button
-        type="button"
-        className="button shell-disconnect"
-        onClick={onDisconnect}
-      >
+      <button type="button" className="button shell-disconnect" onClick={onDisconnect}>
         Disconnect
       </button>
     </section>
@@ -239,6 +175,8 @@ export function AppShell({
 }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
+
+  const isAdvancedActive = ADVANCED_NAV.some((item) => item.key === active);
 
   useEffect(() => {
     void active;
@@ -274,7 +212,6 @@ export function AppShell({
           </button>
           <span className="shell-mobile-brand">
             <Wordmark className="shell-wordmark" />
-            <span className="testnet-pill">TESTNET</span>
           </span>
         </header>
 
@@ -285,40 +222,49 @@ export function AppShell({
         >
           <div className="shell-brand">
             <Wordmark className="shell-wordmark" />
-            <span className="testnet-pill">TESTNET</span>
           </div>
+
           <nav className="shell-nav" aria-label="Sections">
-            {NAV.map((entry) => (
-              <a
-                key={entry.key}
-                href={entry.href}
-                className={
-                  entry.key === active
-                    ? "shell-nav-link active"
-                    : "shell-nav-link"
-                }
-                aria-current={entry.key === active ? "page" : undefined}
-              >
-                <span>{entry.label}</span>
-                {entry.key === "overview" &&
-                attentionCount !== null &&
-                attentionCount > 0 ? (
-                  <span
-                    className="nav-count"
-                    role="status"
-                    aria-label={`${attentionCount} need attention`}
+            <div className="shell-primary-nav">
+              {PRIMARY_NAV.map((entry) => (
+                <a
+                  key={entry.key}
+                  href={entry.href}
+                  className={entry.key === active ? "shell-nav-link active" : "shell-nav-link"}
+                  aria-current={entry.key === active ? "page" : undefined}
+                >
+                  <span>{entry.label}</span>
+                  {entry.key === "overview" && attentionCount !== null && attentionCount > 0 ? (
+                    <span
+                      className="nav-count"
+                      role="status"
+                      aria-label={`${attentionCount} need attention`}
+                    >
+                      {attentionCount}
+                    </span>
+                  ) : null}
+                </a>
+              ))}
+            </div>
+
+            <details className="shell-advanced" open={isAdvancedActive}>
+              <summary className="shell-advanced-summary">Advanced</summary>
+              <div className="shell-advanced-links">
+                {ADVANCED_NAV.map((entry) => (
+                  <a
+                    key={entry.key}
+                    href={entry.href}
+                    className={entry.key === active ? "shell-nav-link active" : "shell-nav-link"}
+                    aria-current={entry.key === active ? "page" : undefined}
                   >
-                    {attentionCount}
-                  </span>
-                ) : null}
-              </a>
-            ))}
+                    <span>{entry.label}</span>
+                  </a>
+                ))}
+              </div>
+            </details>
           </nav>
-          <WalletBlock
-            wallet={wallet}
-            onConnect={onConnect}
-            onDisconnect={onDisconnect}
-          />
+
+          <WalletBlock wallet={wallet} onConnect={onConnect} onDisconnect={onDisconnect} />
         </aside>
 
         <div className="shell-main">
@@ -339,17 +285,15 @@ export function AppShell({
                       onClick={refresh.onRefresh}
                       disabled={refresh.busy}
                     >
-                      {refresh.busy ? "Reading the chain..." : "Refresh"}
+                      {refresh.busy ? "Refreshing..." : "Refresh"}
                     </button>
-                    <span
-                      className={
-                        refresh.stale ? "refresh-time stale" : "refresh-time"
-                      }
-                    >
-                      {refresh.lastUpdated === null
-                        ? "not read yet"
-                        : `${refresh.stale ? "stale since" : "updated"} ${refresh.lastUpdated}`}
-                    </span>
+                    {refresh.lastUpdated !== null && (
+                      <span className={refresh.stale ? "refresh-time stale" : "refresh-time"}>
+                        {refresh.stale
+                          ? `Last updated ${refresh.lastUpdated}. Refreshing...`
+                          : `updated ${refresh.lastUpdated}`}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -361,9 +305,8 @@ export function AppShell({
           </main>
           <footer className="shell-footer">
             <p>
-              Diana testnet only. The repository and the assistant deploy
-              nothing and send no transaction. No recovery material is
-              requested, read or stored.
+              Diana testnet only. The repository and the assistant deploy nothing and send no
+              transaction. No recovery material is requested, read or stored.
             </p>
           </footer>
         </div>

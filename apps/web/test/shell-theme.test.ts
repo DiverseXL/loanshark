@@ -12,13 +12,10 @@ const CSS = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
 function shellVariables(): Map<string, string> {
   const start = CSS.indexOf(".product-shell {");
   const end = CSS.indexOf("}", start);
-  if (start < 0 || end < 0)
-    throw new Error("the product shell block was not found in app.css");
+  if (start < 0 || end < 0) throw new Error("the product shell block was not found in app.css");
   const block = CSS.slice(start, end);
   const map = new Map<string, string>();
-  for (const match of block.matchAll(
-    /--shell-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g,
-  )) {
+  for (const match of block.matchAll(/--shell-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)) {
     map.set(match[1] ?? "", (match[2] ?? "").toLowerCase());
   }
   return map;
@@ -74,9 +71,7 @@ describe("the product shell palette", () => {
     ];
     for (const [label, foreground, background] of pairs) {
       const ratio = contrast(value(foreground), value(background));
-      expect(ratio, `${label} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
-        4.5,
-      );
+      expect(ratio, `${label} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -97,13 +92,8 @@ describe("the product shell palette", () => {
   });
 
   it("self-hosts Instrument Serif once, latin woff2 only", () => {
-    const fonts = readFileSync(
-      new URL("../src/fonts.css", import.meta.url),
-      "utf8",
-    );
-    expect(fonts.match(/font-family: "Instrument Serif";/g)?.length ?? 0).toBe(
-      1,
-    );
+    const fonts = readFileSync(new URL("../src/fonts.css", import.meta.url), "utf8");
+    expect(fonts.match(/font-family: "Instrument Serif";/g)?.length ?? 0).toBe(1);
     expect(fonts).toContain("instrument-serif-latin-400-normal.woff2");
     expect(fonts).not.toContain("latin-ext");
     expect(fonts).not.toMatch(/url\(\s*data:/);

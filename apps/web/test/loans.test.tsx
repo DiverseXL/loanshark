@@ -20,11 +20,7 @@ const TOKEN: TokenInfo = {
   decimals: 6,
 };
 
-const deal = (
-  id: string,
-  role: "borrower" | "lender",
-  state: string,
-): Deal => ({
+const deal = (id: string, role: "borrower" | "lender", state: string): Deal => ({
   id: `0x${id.repeat(64)}`.slice(0, 66),
   requestId: null,
   loanId: `0x${id.repeat(64)}`.slice(0, 66),
@@ -128,9 +124,7 @@ describe("the Loans page", () => {
 
   it("says to connect a wallet when none is connected", () => {
     render(<LoansPage state={state(DEALS)} me={null} />);
-    expect(
-      screen.getByText(/Connect your QoreX wallet to read your loans/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Connect your QoreX wallet to read your loans/)).toBeTruthy();
   });
 
   it("shows the unknown state with a retry when discovery failed", () => {

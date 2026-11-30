@@ -6,11 +6,7 @@ import type { SealAccountIdentity } from "@loanshark/seal-account";
 import { useState } from "react";
 import { SealPanel } from "../seal/SealPanel.js";
 import { PrivacyNotice } from "./PrivacyNotice.js";
-import {
-  publishBinding,
-  publishCard,
-  type NegotiationDeps,
-} from "./session.js";
+import { publishBinding, publishCard, type NegotiationDeps } from "./session.js";
 
 interface SetupAreaProps {
   readonly deps: NegotiationDeps | null;
@@ -42,9 +38,7 @@ export function SetupArea({
     }
     const result = await publishCard(deps);
     setCardState(
-      result.ok
-        ? "Recipient card published to the relay."
-        : `${result.state}: ${result.message}`,
+      result.ok ? "Recipient card published to the relay." : `${result.state}: ${result.message}`,
     );
   };
 
@@ -83,9 +77,7 @@ export function SetupArea({
             : "Both keys are registered."),
       );
     } catch (err) {
-      setRegistration(
-        `The read failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      setRegistration(`The read failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -114,8 +106,7 @@ export function SetupArea({
       </table>
       {!guardReady && (
         <p className="notice bad-notice">
-          The chain guard must pass before signing. Use the Diagnostics tab to
-          read both chains.
+          The chain guard must pass before signing. Use the Diagnostics tab to read both chains.
         </p>
       )}
 
@@ -124,29 +115,21 @@ export function SetupArea({
 
       <h3 id="setup-records">3. Publish public records</h3>
       <div className="row">
-        <button
-          type="button"
-          onClick={() => void publishCardNow()}
-          disabled={identity === null}
-        >
+        <button type="button" onClick={() => void publishCardNow()} disabled={identity === null}>
           Publish recipient card
         </button>
         <button
           type="button"
           onClick={() => void publishBindingNow()}
           disabled={
-            identity === null ||
-            walletAddress === null ||
-            walletEvm === null ||
-            !guardReady
+            identity === null || walletAddress === null || walletEvm === null || !guardReady
           }
         >
           Sign and publish the W/E binding statement
         </button>
       </div>
       <p className="muted">
-        The relay URL is {relayUrl}. The relay stores ciphertext and public
-        records only.
+        The relay URL is {relayUrl}. The relay stores ciphertext and public records only.
       </p>
       {cardState !== null && <p className="notice">{cardState}</p>}
       {bindingState !== null && <p className="notice">{bindingState}</p>}
@@ -155,18 +138,13 @@ export function SetupArea({
 
       <h3 id="setup-registration">4. On-chain registration (read-only)</h3>
       <div className="row">
-        <button
-          type="button"
-          onClick={() => void checkRegistration()}
-          disabled={identity === null}
-        >
+        <button type="button" onClick={() => void checkRegistration()} disabled={identity === null}>
           Check ML-DSA-87 and ML-KEM registration
         </button>
       </div>
       <p className="muted">
-        If a key is missing, run{" "}
-        <code>scripts/onboard-seal-account.mjs --execute</code> yourself and
-        read the transaction hash back. This page registers nothing.
+        If a key is missing, run <code>scripts/onboard-seal-account.mjs --execute</code> yourself
+        and read the transaction hash back. This page registers nothing.
       </p>
       {registration !== null && <p className="notice">{registration}</p>}
 
@@ -199,8 +177,7 @@ export function SetupArea({
             href: "#setup-records",
           },
           {
-            done:
-              bindingState !== null && !bindingState.startsWith("Counterparty"),
+            done: bindingState !== null && !bindingState.startsWith("Counterparty"),
             text: "Binding statement published",
             href: "#setup-records",
           },

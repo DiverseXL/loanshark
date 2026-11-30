@@ -70,15 +70,10 @@ describe("storage and key material", () => {
     for (const file of sourceFiles) {
       for (const rule of forbidden) {
         if (rule.allowIn !== undefined) {
-          const allowed = Array.isArray(rule.allowIn)
-            ? rule.allowIn
-            : [rule.allowIn];
+          const allowed = Array.isArray(rule.allowIn) ? rule.allowIn : [rule.allowIn];
           if (allowed.some((prefix) => file.path.startsWith(prefix))) continue;
         }
-        expect(
-          rule.pattern.test(file.text),
-          `${rule.label} in ${file.path}`,
-        ).toBe(false);
+        expect(rule.pattern.test(file.text), `${rule.label} in ${file.path}`).toBe(false);
       }
     }
   });
@@ -89,9 +84,7 @@ describe("storage and key material", () => {
       .map((file) => file.path);
     expect(storageFiles).toEqual([join("src", "vault", "vault.ts")]);
 
-    const vaultFile = sourceFiles.find(
-      (file) => file.path === join("src", "vault", "vault.ts"),
-    );
+    const vaultFile = sourceFiles.find((file) => file.path === join("src", "vault", "vault.ts"));
     expect(vaultFile?.text).toContain("loanshark.vault.v1");
     expect(vaultFile?.text).toContain("AES-GCM-256-PBKDF2-SHA256");
   });
@@ -109,14 +102,10 @@ describe("storage and key material", () => {
 });
 
 describe("seal account panel", () => {
-  const sealFiles = sourceFiles.filter((file) =>
-    file.path.startsWith(join("src", "seal")),
-  );
+  const sealFiles = sourceFiles.filter((file) => file.path.startsWith(join("src", "seal")));
 
   it("exists and is the only seal source file", () => {
-    expect(sealFiles.map((file) => file.path)).toEqual([
-      join("src", "seal", "SealPanel.tsx"),
-    ]);
+    expect(sealFiles.map((file) => file.path)).toEqual([join("src", "seal", "SealPanel.tsx")]);
   });
 
   it("makes no network call, logs nothing and has no effect or timer", () => {
@@ -133,19 +122,14 @@ describe("seal account panel", () => {
     ];
     for (const file of sealFiles) {
       for (const rule of forbidden) {
-        expect(
-          rule.pattern.test(file.text),
-          `${rule.label} in ${file.path}`,
-        ).toBe(false);
+        expect(rule.pattern.test(file.text), `${rule.label} in ${file.path}`).toBe(false);
       }
     }
   });
 
   it("clears the phrase after the backup confirmation and offers a forget action", () => {
     const panel = sealFiles[0]?.text ?? "";
-    expect(panel).toContain(
-      "generateSealAccount({ chainId: NATIVE_CHAIN_ID })",
-    );
+    expect(panel).toContain("generateSealAccount({ chainId: NATIVE_CHAIN_ID })");
     expect(panel).toContain('phrase: ""');
     expect(panel).toContain("I have saved it: hide the phrase");
     expect(panel).toContain("Forget the seal identity in this page");
@@ -178,10 +162,7 @@ describe("forbidden transaction methods", () => {
   it("contains no raw-transaction, broadcast, account-request or key-management call", () => {
     for (const file of sourceFiles) {
       for (const rule of forbidden) {
-        expect(
-          rule.pattern.test(file.text),
-          `${rule.label} in ${file.path}`,
-        ).toBe(false);
+        expect(rule.pattern.test(file.text), `${rule.label} in ${file.path}`).toBe(false);
       }
     }
   });
@@ -192,14 +173,10 @@ describe("forbidden transaction methods", () => {
       .map((file) => file.path);
     expect(mentions).toEqual([join("src", "deploy", "flow.ts")]);
 
-    const flowFile = sourceFiles.find(
-      (file) => file.path === join("src", "deploy", "flow.ts"),
-    );
+    const flowFile = sourceFiles.find((file) => file.path === join("src", "deploy", "flow.ts"));
     // Exactly one request call. The other mentions are status text.
     const calls =
-      flowFile?.text.match(
-        /provider\.request\(\{\s*method:\s*"eth_sendTransaction"/g,
-      ) ?? [];
+      flowFile?.text.match(/provider\.request\(\{\s*method:\s*"eth_sendTransaction"/g) ?? [];
     expect(calls).toHaveLength(1);
 
     // The only callers are the four onClick handlers in the panel.
@@ -213,8 +190,7 @@ describe("forbidden transaction methods", () => {
       (file) => file.path === join("src", "deploy", "DeployPanel.tsx"),
     );
     const clickHandlers =
-      panel?.text.match(/onClick=\{\(\) => \{\s*void flow\.runStep\(id\);/g) ??
-      [];
+      panel?.text.match(/onClick=\{\(\) => \{\s*void flow\.runStep\(id\);/g) ?? [];
     expect(clickHandlers).toHaveLength(1);
     expect(panel?.text).not.toMatch(/useEffect\([^)]*runStep/s);
     expect(panel?.text).toContain("void flow.runStep(id);");
@@ -229,9 +205,7 @@ describe("forbidden transaction methods", () => {
       join("src", "wallet", "signer.ts"),
       join("src", "wallet", "types.ts"),
     ]);
-    const signerFile = sourceFiles.find(
-      (file) => file.path === join("src", "wallet", "signer.ts"),
-    );
+    const signerFile = sourceFiles.find((file) => file.path === join("src", "wallet", "signer.ts"));
     expect(signerFile?.text).toContain("signArbitrary.call(");
   });
 
@@ -243,18 +217,14 @@ describe("forbidden transaction methods", () => {
     expect(encoders.map((file) => file.path).sort()).toEqual(
       [join("src", "App.tsx"), join("src", "negotiation", "codec.ts")].sort(),
     );
-    const app = sourceFiles.find(
-      (file) => file.path === join("src", "App.tsx"),
-    );
+    const app = sourceFiles.find((file) => file.path === join("src", "App.tsx"));
     expect(app?.text).toContain("new TextEncoder().encode(TEST_MESSAGE)");
   });
 });
 
 describe("static asset policy", () => {
   const csp =
-    /http-equiv="Content-Security-Policy"[\s\S]*?content="([^"]+)"/.exec(
-      indexHtml,
-    )?.[1] ?? "";
+    /http-equiv="Content-Security-Policy"[\s\S]*?content="([^"]+)"/.exec(indexHtml)?.[1] ?? "";
 
   it("declares a content security policy", () => {
     expect(csp).not.toBe("");
@@ -295,13 +265,9 @@ describe("static asset policy", () => {
   it("contains no inline event handler or dangerous HTML sink", () => {
     expect(indexHtml).not.toMatch(/\son[a-z]+="/i);
     for (const file of sourceFiles) {
-      expect(file.text, `dangerous HTML in ${file.path}`).not.toContain(
-        "dangerouslySetInnerHTML",
-      );
+      expect(file.text, `dangerous HTML in ${file.path}`).not.toContain("dangerouslySetInnerHTML");
       expect(file.text, `eval in ${file.path}`).not.toMatch(/\beval\s*\(/);
-      expect(file.text, `new Function in ${file.path}`).not.toMatch(
-        /new Function\s*\(/,
-      );
+      expect(file.text, `new Function in ${file.path}`).not.toMatch(/new Function\s*\(/);
     }
   });
 });
@@ -329,9 +295,7 @@ describe("the narrowed transaction rule (ADR-0020 decision 9)", () => {
     ];
     for (const file of sourceFiles) {
       for (const pattern of forbidden) {
-        expect(pattern.test(file.text), `${pattern} in ${file.path}`).toBe(
-          false,
-        );
+        expect(pattern.test(file.text), `${pattern} in ${file.path}`).toBe(false);
       }
     }
   });
@@ -346,9 +310,7 @@ describe("the narrowed transaction rule (ADR-0020 decision 9)", () => {
         path: name,
         text: readFileSync(join(controllerRoot, name), "utf8"),
       }));
-    const naming = files.filter((file) =>
-      file.text.includes("eth_sendTransaction"),
-    );
+    const naming = files.filter((file) => file.text.includes("eth_sendTransaction"));
     expect(naming.map((file) => file.path)).toEqual(["controller.ts"]);
     const controller = naming[0]?.text ?? "";
     // Exactly one send call, inside the pipeline. There is no loop around it and
@@ -360,12 +322,9 @@ describe("the narrowed transaction rule (ADR-0020 decision 9)", () => {
   });
 
   it("does not deep-link an EVM hash until the format is verified for testnet", async () => {
-    const { deepLinkFor, EXPLORER_HOME } =
-      await import("../src/loans/explorer.js");
+    const { deepLinkFor, EXPLORER_HOME } = await import("../src/loans/explorer.js");
     expect(deepLinkFor("tx", `0x${"ab".repeat(32)}`)).toBeNull();
-    expect(
-      deepLinkFor("address", "0x0000000000000000000000000000000000000001"),
-    ).toBeNull();
+    expect(deepLinkFor("address", "0x0000000000000000000000000000000000000001")).toBeNull();
     expect(EXPLORER_HOME).toBe("https://explore.qore.network");
   });
 });
@@ -381,13 +340,9 @@ describe("the Step 14b presentation layer is static and honest", () => {
 
   it("hard-codes no sample loan id and no sample amount in the page components", () => {
     for (const path of pageFiles) {
-      const file = sourceFiles.find(
-        (entry) => entry.path === join(...path.split("/")),
-      );
+      const file = sourceFiles.find((entry) => entry.path === join(...path.split("/")));
       expect(file, path).toBeDefined();
-      expect(file?.text, `a 20-byte hex literal in ${path}`).not.toMatch(
-        /0x[0-9a-fA-F]{20,}/,
-      );
+      expect(file?.text, `a 20-byte hex literal in ${path}`).not.toMatch(/0x[0-9a-fA-F]{20,}/);
       expect(file?.text, `a decimal money literal in ${path}`).not.toMatch(
         /\b\d{1,3}(?:,\d{3})*\.\d{2}\b/,
       );
@@ -396,22 +351,14 @@ describe("the Step 14b presentation layer is static and honest", () => {
 
   it("keeps every colour in the stylesheet, not in the page components", () => {
     for (const path of pageFiles) {
-      const file = sourceFiles.find(
-        (entry) => entry.path === join(...path.split("/")),
-      );
-      expect(file?.text, `a hex colour in ${path}`).not.toMatch(
-        /#[0-9a-fA-F]{3,8}\b/,
-      );
-      expect(file?.text, `an inline colour in ${path}`).not.toMatch(
-        /\bcolor:\s*["']/,
-      );
+      const file = sourceFiles.find((entry) => entry.path === join(...path.split("/")));
+      expect(file?.text, `a hex colour in ${path}`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(file?.text, `an inline colour in ${path}`).not.toMatch(/\bcolor:\s*["']/);
     }
   });
 
   it("declares a focus-visible ring and a reduced-motion rule for the shell", () => {
-    expect(css).toMatch(
-      /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--shell-teal\)/s,
-    );
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--shell-teal\)/s);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
     expect(css).toMatch(/transition-duration:\s*1ms !important/);
   });

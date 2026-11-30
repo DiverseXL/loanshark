@@ -14,11 +14,7 @@ import type { DealsState } from "../src/dashboard/useDeals.js";
 const W = "qor1hklqwsqwncrmfc9m772mclkdfesz3zpv4eykrn";
 const B = "qor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
 
-const negotiation = (
-  id: string,
-  direction: "sent" | "received",
-  offer: boolean,
-): Deal => ({
+const negotiation = (id: string, direction: "sent" | "received", offer: boolean): Deal => ({
   id: `0x${id.repeat(64)}`.slice(0, 66),
   requestId: `req-${id}`,
   loanId: null,
@@ -82,10 +78,7 @@ afterEach(() => cleanup());
 
 describe("the Requests page", () => {
   it("splits received from sent with a plain-language state", () => {
-    renderPage([
-      negotiation("aa", "received", true),
-      negotiation("bb", "sent", false),
-    ]);
+    renderPage([negotiation("aa", "received", true), negotiation("bb", "sent", false)]);
     expect(screen.getByText("Received")).toBeTruthy();
     expect(screen.getByText("Sent")).toBeTruthy();
     expect(screen.getByText(/Offer verified/)).toBeTruthy();
@@ -93,26 +86,17 @@ describe("the Requests page", () => {
   });
 
   it("offers the matching action for each state", () => {
-    renderPage([
-      negotiation("aa", "received", true),
-      negotiation("bb", "received", false),
-    ]);
-    expect(
-      screen.getByRole("button", { name: "Review the offer" }),
-    ).toBeTruthy();
+    renderPage([negotiation("aa", "received", true), negotiation("bb", "received", false)]);
+    expect(screen.getByRole("button", { name: "Review the offer" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open the forms" })).toBeTruthy();
   });
 
   it("opens the new request form in a right-hand panel", () => {
     renderPage([]);
     fireEvent.click(screen.getByRole("button", { name: "New request" }));
-    expect(
-      screen.getByRole("complementary", { name: "New request" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "New request" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(
-      screen.queryByRole("complementary", { name: "New request" }),
-    ).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "New request" })).toBeNull();
   });
 
   it("keeps a stale read visible with its reason", () => {

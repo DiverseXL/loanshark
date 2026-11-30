@@ -1,20 +1,25 @@
-// Overview: four KPI cards, what needs the wallet's action, the setup steps,
-// the loans table and recent activity. Every figure comes from the chain or the
-// verified relay; a failed read is UNKNOWN with a reason (ADR-0022).
+// Home (Overview): Simple by default, advanced on demand (Addendum).
+//
+// When not connected: single rule 5 card, no KPI cards.
+// When connected & setup unfinished: "Finish setting up" wizard card only.
+// When setup finished: 3 KPI cards, Needs your action, Your loans. No recent activity feed.
 
 import {
   attentionItems,
-  countdown,
   formatTokenAmount,
   kpis,
   type AttentionItem,
   type Deal,
   type TokenKpi,
 } from "@loanshark/dashboard-model";
+import type { SealAccountIdentity } from "@loanshark/seal-account";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
+import type { NegotiationDeps } from "../negotiation/session.js";
 import { loanHref } from "../router.js";
-import { deadlineOf, LoanTable, roleLabel } from "./LoanTable.js";
+import { NotConnectedCard } from "./NotConnectedCard.js";
+import { SetupWizard } from "./SetupWizard.js";
 import type { DealsState } from "./useDeals.js";
 
 export interface SetupProgress {
@@ -22,6 +27,7 @@ export interface SetupProgress {
   readonly guardReady: boolean;
   readonly sealUnlocked: boolean;
   readonly contractsDeployed: boolean;
+  readonly isFinished?: boolean;
 }
 
 interface OverviewProps {
@@ -29,20 +35,25 @@ interface OverviewProps {
   readonly me: string | null;
   readonly deployment: DeploymentConfig;
   readonly setup: SetupProgress;
-  /** The native QOR figure the shell read, or null when it is unknown. */
   readonly walletAmount: string | null;
+  readonly onConnect?: () => void;
+  readonly identity?: SealAccountIdentity | null;
+  readonly onIdentityChange?: (identity: SealAccountIdentity | null) => void;
+  readonly deps?: NegotiationDeps | null;
+  readonly accountMismatch?: boolean;
 }
 
-const short = (value: string): string =>
-  value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
+const shortAddress = (address: string): string =>
+  address.length <= 16 ? address : `${address.slice(0, 8)}...${address.slice(-4)}`;
 
 function TokenLines({
   rows,
   field,
 }: {
-  readonly rows: readonly TokenKpi[];
+  readonly rows: readonly TokenKpi[] | undefined;
   readonly field: "totalOutstanding" | "principalOut";
 }) {
+  if (!rows || rows.length === 0) return <span className="kpi-value">None</span>;
   const lines = rows
     .map((row) => ({
       key: row.token.address,
@@ -91,8 +102,7 @@ function AttentionRow({
   readonly item: AttentionItem;
   readonly deal: Deal | undefined;
 }) {
-  const href =
-    deal !== undefined && deal.onChain ? loanHref(deal.id) : "#/requests";
+  const href = deal !== undefined && deal.onChain ? loanHref(deal.id) : "#/loans";
   return (
     <li className={item.unknown ? "attention-item unknown" : "attention-item"}>
       <div className="attention-copy">
@@ -106,294 +116,222 @@ function AttentionRow({
   );
 }
 
-function GetStarted({ setup }: { readonly setup: SetupProgress }) {
-  const steps = [
-    {
-      done: setup.walletConnected,
-      label: "Connect your QoreX wallet",
-      href: "#/setup",
-    },
-    {
-      done: setup.sealUnlocked,
-      label: "Create your seal account, the key that opens private messages",
-      href: "#/setup",
-    },
-    {
-      done: setup.walletConnected && setup.guardReady,
-      label: "Send a request or open one you received",
-      href: "#/requests",
-    },
-  ];
-  return (
-    <section className="card" aria-labelledby="get-started-heading">
-      <h2 id="get-started-heading">Get started</h2>
-      <ol className="steps">
-        {steps.map((step) => (
-          <li key={step.label} className={step.done ? "done" : undefined}>
-            <a href={step.href}>{step.label}</a>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function NextDeadlines({
-  deals,
-  chainNow,
-}: {
-  readonly deals: readonly Deal[];
-  readonly chainNow: bigint | null;
-}) {
-  const upcoming = deals
-    .filter((deal) => deal.onChain && deadlineOf(deal) !== null)
-    .sort((a, b) => {
-      const left = deadlineOf(a) ?? 0n;
-      const right = deadlineOf(b) ?? 0n;
-      return left < right ? -1 : left > right ? 1 : 0;
-    })
-    .slice(0, 4);
-  return (
-    <section className="card" aria-labelledby="deadlines-heading">
-      <h2 id="deadlines-heading">Next deadlines</h2>
-      {upcoming.length === 0 ? (
-        <p className="overview-empty">No loan has an upcoming deadline.</p>
-      ) : (
-        <ul className="attention-list">
-          {upcoming.map((deal) => {
-            const deadline = deadlineOf(deal);
-            const remaining =
-              deadline === null
-                ? null
-                : countdown(deadline, chainNow, Math.floor(Date.now() / 1000));
-            return (
-              <li key={deal.id} className="attention-item">
-                <div className="attention-copy">
-                  <a className="attention-title" href={loanHref(deal.id)}>
-                    {short(deal.loanId ?? deal.id)}
-                  </a>
-                  <span className="attention-action">{roleLabel(deal)}</span>
-                </div>
-                <span className="kpi-note">
-                  {remaining === null || remaining.status === "unknown"
-                    ? "Unknown"
-                    : `~${remaining.text}`}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function ActivityFeed({ deals }: { readonly deals: readonly Deal[] }) {
-  const entries = deals
-    .map((deal) => {
-      const chainAt =
-        deal.latestBlockTime === null ? 0 : Number(deal.latestBlockTime);
-      const relayAt =
-        deal.negotiation?.receivedAt === null ||
-        deal.negotiation?.receivedAt === undefined
-          ? 0
-          : Math.floor(Date.parse(deal.negotiation.receivedAt) / 1000) || 0;
-      return {
-        deal,
-        at: deal.onChain ? chainAt : relayAt,
-        kind: deal.onChain ? "chain" : "relay",
-        text: deal.onChain
-          ? `Loan ${short(deal.loanId ?? deal.id)} is ${deal.loan?.state ?? "Unknown"}`
-          : `Negotiation ${short(deal.requestId ?? deal.id)} ${
-              deal.negotiation?.direction === "sent" ? "sent" : "received"
-            }`,
-      };
-    })
-    .sort((a, b) => b.at - a.at)
-    .slice(0, 8);
-  if (entries.length === 0) {
-    return (
-      <p className="overview-empty">
-        No activity has been read yet. Chain events and verified relay records
-        appear here.
-      </p>
-    );
-  }
-  return (
-    <ul className="activity-list">
-      {entries.map((entry) => (
-        <li key={entry.deal.id} className="activity-item">
-          <span className="kpi-label">{entry.kind}</span>
-          <span>{entry.text}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function Overview({
   state,
   me,
   deployment,
   setup,
-  walletAmount,
+  walletAmount: _walletAmount,
+  onConnect = () => {},
+  identity = null,
+  onIdentityChange = () => {},
+  deps = null,
+  accountMismatch = false,
 }: OverviewProps) {
-  const { data, loading, refreshError, stale } = state;
+  const { data, loading, refreshError, stale, refresh } = state;
+  const [wizardCompleted, setWizardCompleted] = useState(false);
 
-  if (data === null) {
+  // Check whether setup is complete
+  const isSetupFinished =
+    wizardCompleted ||
+    setup.isFinished === true ||
+    (setup.walletConnected && setup.sealUnlocked && setup.guardReady);
+
+  const deals = data?.deals ?? [];
+  const loans = deals.filter((deal) => deal.onChain);
+  const now = useMemo(
+    () => ({
+      chainNow: data?.chainNow ?? null,
+      localNow: Math.floor(Date.now() / 1000),
+    }),
+    [data?.chainNow],
+  );
+
+  const attention = useMemo(() => attentionItems(deals, me, now).slice(0, 5), [deals, me, now]);
+
+  const kpiData = useMemo(() => (data === null ? null : kpis(data.deals, me)), [data, me]);
+
+  const activeLoansCount = useMemo(
+    () => deals.filter((deal) => deal.onChain && deal.loan?.state === "Active").length,
+    [deals],
+  );
+
+  // RULE 5: When nobody is connected, show ONLY the single Connect card, no KPI cards
+  if (me === null || !setup.walletConnected) {
     return (
-      <div className="overview">
-        <div className="kpi-row">
-          <KpiCard label="Active loans">
-            <span className="kpi-value">Unknown</span>
-          </KpiCard>
-          <KpiCard label="You owe">
-            <span className="kpi-value">Unknown</span>
-          </KpiCard>
-          <KpiCard label="You have lent">
-            <span className="kpi-value">Unknown</span>
-          </KpiCard>
-          <KpiCard label="Wallet">
-            <span className="kpi-value">
-              {me === null ? "Connect wallet" : "Unknown"}
-            </span>
-          </KpiCard>
-        </div>
-        <section className="card" aria-labelledby="reading-heading">
-          <h2 id="reading-heading">
-            {loading ? "Reading the chain..." : "Nothing has been read yet"}
-          </h2>
-          {refreshError !== null && (
-            <div className="notice bad-notice">
-              <strong>UNKNOWN:</strong> {refreshError}
-              <button type="button" className="button" onClick={state.refresh}>
-                Retry
-              </button>
-            </div>
-          )}
-        </section>
-        <GetStarted setup={setup} />
+      <div className="overview-page">
+        <NotConnectedCard onConnect={onConnect} />
       </div>
     );
   }
 
-  const now = {
-    chainNow: data.chainNow,
-    localNow: Math.floor(Date.now() / 1000),
-  };
-  const deals = data.deals;
-  const items = attentionItems(deals, me, now);
-  const groups = kpis(deals, me);
-  const activeLoans = deals.filter(
-    (deal) =>
-      deal.onChain && deal.loan !== null && deal.loan.state === "Active",
-  ).length;
-  const setupComplete =
-    setup.walletConnected &&
-    setup.guardReady &&
-    setup.sealUnlocked &&
-    setup.contractsDeployed;
+  // Connected but setup is unfinished: show ONLY the Finish setting up card
+  if (!isSetupFinished) {
+    return (
+      <div className="overview-page">
+        <SetupWizard
+          walletConnected={setup.walletConnected}
+          walletAddress={me}
+          accountMismatch={accountMismatch}
+          identity={identity}
+          onIdentityChange={onIdentityChange}
+          onConnect={onConnect}
+          deps={deps}
+          onSetupComplete={() => setWizardCompleted(true)}
+        />
+      </div>
+    );
+  }
 
+  // Setup is finished: show 3 KPI cards, Needs your action, and Your loans
   return (
-    <div className="overview">
-      {refreshError !== null && (
-        <div
-          className={
-            stale ? "notice warn-notice stale-banner" : "notice bad-notice"
-          }
-        >
-          <strong>{stale ? "STALE:" : "UNKNOWN:"}</strong> {refreshError}.{" "}
-          {stale
-            ? "The figures below are the last good read, not current."
-            : "No figure below is fresh."}
-          <button type="button" className="button" onClick={state.refresh}>
-            Retry
-          </button>
-        </div>
-      )}
-      {!setup.contractsDeployed && (
-        <div className="notice warn-notice">
-          <strong>Contracts: not deployed.</strong> Contracts are not deployed
-          yet. Money actions stay off until they are.{" "}
-          <a href="#/readiness">Open Readiness</a>.
-        </div>
-      )}
-
-      <div className="kpi-row">
+    <div className="overview-page">
+      {/* Three KPI cards only (Rule 7 / Home instructions) */}
+      <div className="kpi-row three-kpis">
         <KpiCard label="Active loans">
-          <span className="kpi-value">{activeLoans}</span>
+          <span className="kpi-value">{kpiData === null ? "—" : activeLoansCount}</span>
         </KpiCard>
         <KpiCard label="You owe">
-          <TokenLines rows={groups.borrowing} field="totalOutstanding" />
+          {kpiData === null ? (
+            <span className="kpi-value">—</span>
+          ) : (
+            <TokenLines rows={kpiData.borrowing} field="totalOutstanding" />
+          )}
         </KpiCard>
         <KpiCard label="You have lent">
-          <TokenLines rows={groups.lending} field="principalOut" />
-        </KpiCard>
-        <KpiCard label="Wallet">
-          {me === null ? (
-            <a className="kpi-value" href="#/setup">
-              Connect wallet
-            </a>
-          ) : walletAmount === null ? (
-            <span
-              className="kpi-value"
-              title="The native balance could not be read."
-            >
-              Unknown
-            </span>
+          {kpiData === null ? (
+            <span className="kpi-value">—</span>
           ) : (
-            <span className="kpi-value">{`${walletAmount} QOR`}</span>
+            <TokenLines rows={kpiData.lending} field="principalOut" />
           )}
         </KpiCard>
       </div>
 
-      <div className="overview-grid">
-        <section className="card" aria-labelledby="attention-heading">
-          <h2 id="attention-heading">Needs your action</h2>
-          {items.length === 0 ? (
-            <p className="overview-empty">
-              Nothing needs your action. New requests and offers will appear
-              here.
-            </p>
+      {stale && (
+        <p className="banner warn" role="status">
+          Last updated recently. Refreshing...
+        </p>
+      )}
+
+      {/* Contract not deployed notice */}
+      {deployment.settlement === null && (
+        <div className="notice" role="status">
+          Loans are not open yet. Money actions are switched off until the contracts are live.
+        </div>
+      )}
+
+      {/* Network read error notice */}
+      {refreshError !== null && (
+        <div className="notice bad-notice" role="alert">
+          <p>We could not read the network just now.</p>
+          <button type="button" className="button" onClick={refresh} disabled={loading}>
+            Retry
+          </button>
+          <details className="tech-details">
+            <summary>Technical details</summary>
+            <code>{refreshError}</code>
+          </details>
+        </div>
+      )}
+
+      <div className="dash-row">
+        {/* Needs your action */}
+        <section className="card action-card" aria-labelledby="action-heading">
+          <h2 id="action-heading">Needs your action</h2>
+          {attention.length === 0 ? (
+            <p className="overview-empty">Nothing needs your attention right now.</p>
           ) : (
             <ul className="attention-list">
-              {items.map((entry) => (
-                <AttentionRow
-                  key={entry.id}
-                  item={entry}
-                  deal={deals.find((deal) => deal.id === entry.dealId)}
-                />
-              ))}
+              {attention.map((item) => {
+                const deal = deals.find((d) => d.id === item.dealId);
+                return (
+                  <AttentionRow key={`${item.dealId}-${item.action}`} item={item} deal={deal} />
+                );
+              })}
             </ul>
           )}
         </section>
-        {setupComplete ? (
-          <NextDeadlines deals={deals} chainNow={data.chainNow} />
-        ) : (
-          <GetStarted setup={setup} />
-        )}
       </div>
 
-      <section className="card" aria-labelledby="loans-heading">
-        <h2 id="loans-heading">Your loans</h2>
-        <LoanTable
-          deals={deals.filter((deal) => deal.onChain)}
-          chainNow={data.chainNow}
-          me={me}
-        />
-      </section>
+      {/* Your loans: maximum 5 rows */}
+      <section className="card loans-card" aria-labelledby="your-loans-heading">
+        <div className="card-head-row">
+          <h2 id="your-loans-heading">Your loans</h2>
+          {loans.length > 5 && (
+            <a className="link see-all-link" href="#/loans">
+              See all loans
+            </a>
+          )}
+        </div>
 
-      <section className="card" aria-labelledby="activity-heading">
-        <h2 id="activity-heading">Recent activity</h2>
-        <ActivityFeed deals={deals} />
-      </section>
+        {loans.length === 0 ? (
+          <div className="no-loans-state">
+            <p>You have no loans yet.</p>
+            <div className="row">
+              <a className="button primary" href="#/loans">
+                Start a loan request
+              </a>
+            </div>
+            <p className="muted small">Lenders: your requests will show up here.</p>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="simple-loans-table">
+              <thead>
+                <tr>
+                  <th>Loan</th>
+                  <th>You are</th>
+                  <th>Counterparty</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loans.slice(0, 5).map((loan) => {
+                  const role =
+                    loan.role === "borrower"
+                      ? "Borrower"
+                      : loan.role === "lender"
+                        ? "Lender"
+                        : "Observer";
+                  const counterparty =
+                    loan.role === "borrower" ? loan.loan?.terms.lender : loan.loan?.terms.borrower;
+                  const token = deployment.tokens.find(
+                    (t) =>
+                      loan.loan != null &&
+                      t.address.toLowerCase() === loan.loan.terms.token.toLowerCase(),
+                  );
+                  const amount =
+                    loan.loan != null && token !== undefined
+                      ? formatTokenAmount(loan.loan.terms.principal, token)
+                      : "—";
 
-      {!setup.contractsDeployed && (
-        <p className="kpi-note">
-          Discovery is still read-only; nothing on this page sends a
-          transaction.
-        </p>
-      )}
+                  return (
+                    <tr
+                      key={loan.id}
+                      onClick={() => {
+                        window.location.hash = loanHref(loan.id);
+                      }}
+                    >
+                      <td>
+                        <a href={loanHref(loan.id)} className="loan-link">
+                          {shortAddress(loan.loanId ?? loan.id)}
+                        </a>
+                      </td>
+                      <td>{role}</td>
+                      <td>{counterparty ? shortAddress(counterparty) : "—"}</td>
+                      <td>{amount}</td>
+                      <td>
+                        <span className="status-chip">{loan.loan?.state ?? "Active"}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

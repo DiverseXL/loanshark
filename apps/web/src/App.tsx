@@ -91,19 +91,11 @@ const ReadinessPage = lazy(async () => {
 import type { NegotiationDeps } from "./negotiation/session.js";
 import { SetupArea } from "./negotiation/SetupArea.js";
 import { DeployPanel } from "./deploy/DeployPanel.js";
-import {
-  CLAIM_ROWS,
-  ENCRYPTED_OFF_CHAIN,
-  NO_ZK_CLAIM,
-  PUBLIC_ON_CHAIN,
-} from "./privacy.js";
+import { CLAIM_ROWS, ENCRYPTED_OFF_CHAIN, NO_ZK_CLAIM, PUBLIC_ON_CHAIN } from "./privacy.js";
 import { safeJson, summariseProvider } from "./safe-json.js";
 import { SealPanel } from "./seal/SealPanel.js";
 import type { AccountRecordOutcome } from "./wallet/account.js";
-import {
-  createRestAccountReader,
-  fetchAccountRecord,
-} from "./wallet/account.js";
+import { createRestAccountReader, fetchAccountRecord } from "./wallet/account.js";
 import type { ChainGuardState, ChainReading } from "./wallet/chains.js";
 import { evaluateChainGuard, readChains } from "./wallet/chains.js";
 import type { NativeConnection } from "./wallet/connect.js";
@@ -139,8 +131,7 @@ const keysOf = (value: object | null | undefined): string[] => {
   }
 };
 
-const describe = (err: unknown): string =>
-  err instanceof Error ? err.message : String(err);
+const describe = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 interface PanelProps {
   readonly id: string;
@@ -165,13 +156,9 @@ function Panel({ id, title, raw, children }: PanelProps) {
   );
 }
 
-const guardBadge = (
-  guard: ChainGuardState | null,
-): { className: string; text: string } => {
-  if (guard === null)
-    return { className: "badge pending", text: "NOT CHECKED" };
-  if (guard.status === "ready")
-    return { className: "badge good", text: "READY: BOTH CHAINS" };
+const guardBadge = (guard: ChainGuardState | null): { className: string; text: string } => {
+  if (guard === null) return { className: "badge pending", text: "NOT CHECKED" };
+  if (guard.status === "ready") return { className: "badge good", text: "READY: BOTH CHAINS" };
   if (guard.status === "wrong-chain") {
     return {
       className: "badge bad",
@@ -190,19 +177,12 @@ export function App() {
   const [reading, setReading] = useState<ChainReading | null>(null);
   const [guard, setGuard] = useState<ChainGuardState | null>(null);
   const [connection, setConnection] = useState<NativeConnection | null>(null);
-  const [connectFailure, setConnectFailure] = useState<WalletError | null>(
-    null,
-  );
+  const [connectFailure, setConnectFailure] = useState<WalletError | null>(null);
   const [nativeAccountsRaw, setNativeAccountsRaw] = useState<unknown>(null);
-  const [nativeAccountsError, setNativeAccountsError] = useState<string | null>(
-    null,
-  );
-  const [evmAccounts, setEvmAccounts] = useState<readonly string[] | null>(
-    null,
-  );
+  const [nativeAccountsError, setNativeAccountsError] = useState<string | null>(null);
+  const [evmAccounts, setEvmAccounts] = useState<readonly string[] | null>(null);
   const [evmAccountsError, setEvmAccountsError] = useState<string | null>(null);
-  const [recordOutcome, setRecordOutcome] =
-    useState<AccountRecordOutcome | null>(null);
+  const [recordOutcome, setRecordOutcome] = useState<AccountRecordOutcome | null>(null);
   const [recordBusy, setRecordBusy] = useState(false);
   const [signState, setSignState] = useState<SignState>({ status: "idle" });
   const [refreshKey, setRefreshKey] = useState(0);
@@ -253,10 +233,7 @@ export function App() {
         setConnection(null);
         return;
       }
-      const connected = await connectNative(
-        detected.qorexNative,
-        NATIVE_CHAIN_ID,
-      );
+      const connected = await connectNative(detected.qorexNative, NATIVE_CHAIN_ID);
       if (cancelled) return;
       if (connected.ok) {
         setConnection(connected.value);
@@ -287,10 +264,7 @@ export function App() {
       } else {
         try {
           const answer = await evm.request({ method: "eth_accounts" });
-          if (
-            Array.isArray(answer) &&
-            answer.every((item) => typeof item === "string")
-          ) {
+          if (Array.isArray(answer) && answer.every((item) => typeof item === "string")) {
             setEvmAccounts(answer);
             setEvmAccountsError(null);
           } else {
@@ -342,9 +316,7 @@ export function App() {
     let cancelled = false;
     const request = (method: string, params: unknown[]): Promise<unknown> =>
       deployProvider.request({ method, params });
-    const erc20 = parseAbi([
-      "function balanceOf(address) view returns (uint256)",
-    ]);
+    const erc20 = parseAbi(["function balanceOf(address) view returns (uint256)"]);
     const readAll = async (): Promise<WalletBalance[]> => {
       const rows: WalletBalance[] = [];
       try {
@@ -353,9 +325,7 @@ export function App() {
         rows.push({
           label: "QOR (EVM lane)",
           value:
-            value === null
-              ? null
-              : `${(Number(value) / 1e18).toFixed(4).replace(/\.0+$/, "")}`,
+            value === null ? null : `${(Number(value) / 1e18).toFixed(4).replace(/\.0+$/, "")}`,
         });
       } catch {
         rows.push({ label: "QOR (EVM lane)", value: null });
@@ -367,10 +337,7 @@ export function App() {
             functionName: "balanceOf",
             args: [evmAccount as `0x${string}`],
           });
-          const raw = await request("eth_call", [
-            { to: token.address, data },
-            "latest",
-          ]);
+          const raw = await request("eth_call", [{ to: token.address, data }, "latest"]);
           const amount =
             typeof raw === "string"
               ? decodeFunctionResult({
@@ -442,9 +409,7 @@ export function App() {
   });
 
   const identityNow = useCallback(async (): Promise<AccountIdentity> => {
-    const reading = await readEvmAccounts(
-      detection?.qorexEvm?.provider ?? null,
-    );
+    const reading = await readEvmAccounts(detection?.qorexEvm?.provider ?? null);
     return evaluateAccountIdentity({
       nativeAddress: connection?.address ?? null,
       evmAccounts: reading.accounts,
@@ -462,12 +427,7 @@ export function App() {
   };
 
   const signFixedMessage = async (): Promise<void> => {
-    if (
-      address === null ||
-      detection?.qorexNative === null ||
-      detection === null
-    )
-      return;
+    if (address === null || detection?.qorexNative === null || detection === null) return;
     const native = detection.qorexNative;
     if (native === null) return;
 
@@ -484,9 +444,7 @@ export function App() {
       authorize: async (message: string) => message === TEST_MESSAGE,
     });
 
-    const result = await signer.requestSignature(
-      new TextEncoder().encode(TEST_MESSAGE),
-    );
+    const result = await signer.requestSignature(new TextEncoder().encode(TEST_MESSAGE));
     if (!result.ok) {
       setSignState({
         status: "failed",
@@ -510,10 +468,7 @@ export function App() {
       ? null
       : {
           announced: detection.evm.map((entry) => summariseProvider(entry)),
-          qorexEvm:
-            detection.qorexEvm === null
-              ? null
-              : summariseProvider(detection.qorexEvm),
+          qorexEvm: detection.qorexEvm === null ? null : summariseProvider(detection.qorexEvm),
           qorexNativeMembers: keysOf(detection.qorexNative),
           notes: detection.notes,
         };
@@ -544,13 +499,9 @@ export function App() {
       rule: "the native account's bech32 payload must equal eth_accounts[0] (ADR-0009)",
       state: identityState.status,
       nativeAddress: address,
-      nativeDecoded:
-        identityState.status === "unreadable"
-          ? null
-          : identityState.nativeEvmAddress,
+      nativeDecoded: identityState.status === "unreadable" ? null : identityState.nativeEvmAddress,
       evmAccount,
-      message:
-        identityState.status === "unreadable" ? identityState.message : null,
+      message: identityState.status === "unreadable" ? identityState.message : null,
     },
   };
 
@@ -574,10 +525,7 @@ export function App() {
   const localEvm = evmAccount === null ? null : (evmAccount as `0x${string}`);
   const nativeProvider = detection?.qorexNative ?? null;
   const negotiationDeps: NegotiationDeps | null =
-    identity !== null &&
-    connection !== null &&
-    nativeProvider !== null &&
-    evmAccount !== null
+    identity !== null && connection !== null && nativeProvider !== null && evmAccount !== null
       ? {
           relay: relayClient,
           identity,
@@ -603,9 +551,7 @@ export function App() {
     value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
   const selectedBook =
     route.name === "loan"
-      ? (book.find(
-          (entry) => entry.loanId.toLowerCase() === route.loanId.toLowerCase(),
-        ) ?? null)
+      ? (book.find((entry) => entry.loanId.toLowerCase() === route.loanId.toLowerCase()) ?? null)
       : null;
   const selectedTerms = selectedBook?.terms ?? null;
   const selectedRole = deriveRole(address, selectedTerms);
@@ -616,49 +562,49 @@ export function App() {
         ? selectedTerms.lender
         : selectedTerms.borrower;
   const pageTitle =
-    route.name === "loan"
-      ? loanCounterparty === null
-        ? "Loan"
-        : `Loan with ${shortAddress(loanCounterparty)}`
-      : route.name.charAt(0).toUpperCase() + route.name.slice(1);
+    route.name === "overview"
+      ? "Home"
+      : route.name === "loan"
+        ? loanCounterparty === null
+          ? "Loan"
+          : `Loan with ${shortAddress(loanCounterparty)}`
+        : route.name.charAt(0).toUpperCase() + route.name.slice(1);
   const breadcrumbs: Record<string, string> = {
-    overview: "LOANS / OVERVIEW",
+    overview: "HOME",
     loans: "LOANS",
-    requests: "NEGOTIATIONS / REQUESTS",
-    setup: "SETUP",
-    diagnostics: "DIAGNOSTICS",
-    readiness: "READINESS",
+    requests: "LOANS / REQUESTS",
+    setup: "ADVANCED / SETUP DETAILS",
+    diagnostics: "ADVANCED / DIAGNOSTICS",
+    readiness: "ADVANCED / READINESS",
   };
   const breadcrumb =
     route.name === "loan"
       ? `LOANS / ${shortAddress(route.loanId)}`
       : (breadcrumbs[route.name] ?? "LOANSHARK");
 
-  // The one status pill. Order matters: a wallet that is not connected cannot
-  // be on the wrong network, and a mismatched account needs the switch first.
+  // The one status pill (Addendum Rule 6). Order matters: a wallet that is not
+  // connected cannot be on the wrong network, and a mismatched account needs the switch first.
   const status: ShellStatus =
     address === null
       ? { kind: "offline", label: "Not connected" }
       : guard?.status === "wrong-chain"
         ? { kind: "wrong-network", label: "Wrong network" }
         : identityState.status === "account-mismatch"
-          ? { kind: "mismatch", label: "Switch account" }
+          ? { kind: "mismatch", label: "Wrong account selected in QoreX" }
           : guard?.status === "ready" && identityState.status === "match"
-            ? { kind: "live", label: "Live - Diana testnet" }
+            ? { kind: "live", label: "Connected - Diana testnet" }
             : { kind: "offline", label: "Not connected" };
 
   const banners = (
     <>
       <p className="banner">
-        Testnet mode - LOANSHARK runs on QoreChain Diana with test tokens that
-        have no monetary value. Request and offer contents are encrypted on your
-        device. Wallet addresses, amounts and timing on the blockchain are
-        public.
+        Testnet mode - LOANSHARK runs on QoreChain Diana with test tokens that have no monetary
+        value. Request and offer contents are encrypted on your device. Wallet addresses, amounts
+        and timing on the blockchain are public.
       </p>
       {address !== null && identityState.status === "account-mismatch" && (
         <p className="banner danger" role="alert">
-          QoreX has a different account active than the one it uses for
-          transactions. Open QoreX, choose your Ethereum account, then refresh.
+          Open QoreX, choose your Ethereum account, then refresh.
         </p>
       )}
     </>
@@ -705,18 +651,12 @@ export function App() {
         </div>
         <main id="main-content" tabIndex={-1}>
           {route.name === "landing" && (
-            <Suspense
-              fallback={<p className="muted">Loading the landing page...</p>}
-            >
+            <Suspense fallback={<p className="muted">Loading the landing page...</p>}>
               <Landing />
             </Suspense>
           )}
           {route.name === "privacy" && (
-            <Suspense
-              fallback={
-                <p className="muted">Loading the privacy reference...</p>
-              }
-            >
+            <Suspense fallback={<p className="muted">Loading the privacy reference...</p>}>
               <PrivacyPage />
             </Suspense>
           )}
@@ -776,9 +716,7 @@ export function App() {
             walletEvm={evmAccount === null ? null : localEvm}
             provider={deployProvider}
             sentRequests={sentRequests}
-            onRequestSent={(request) =>
-              setSentRequests((current) => [...current, request])
-            }
+            onRequestSent={(request) => setSentRequests((current) => [...current, request])}
             book={book}
             onBookChange={setBook}
             selectedId={route.loanId}
@@ -793,6 +731,14 @@ export function App() {
           deployment={deployment}
           setup={setupProgress}
           walletAmount={balances[0]?.value ?? null}
+          onConnect={() => {
+            setDisconnected(false);
+            setRefreshKey((value) => value + 1);
+          }}
+          identity={identity}
+          onIdentityChange={setIdentity}
+          deps={negotiationDeps}
+          accountMismatch={identityState.status === "account-mismatch"}
         />
       )}
 
@@ -804,44 +750,30 @@ export function App() {
           walletAddress={address}
           walletEvm={localEvm}
           sentRequests={sentRequests}
-          onRequestSent={(request) =>
-            setSentRequests((current) => [...current, request])
-          }
+          onRequestSent={(request) => setSentRequests((current) => [...current, request])}
         />
       )}
 
-      {route.name === "readiness" && (
-        <ReadinessPage deployment={deployment} state={dealsState} />
-      )}
+      {route.name === "readiness" && <ReadinessPage deployment={deployment} state={dealsState} />}
 
       {route.name === "diagnostics" && (
         <>
           <div className="row">
-            <button
-              type="button"
-              onClick={() => setRefreshKey((value) => value + 1)}
-            >
+            <button type="button" onClick={() => setRefreshKey((value) => value + 1)}>
               Re-detect wallets and re-read chains
             </button>
           </div>
 
           <Panel id="panel-1" title="1. QoreX detection" raw={panel1Raw}>
             {detection === null ? (
-              <p className="muted">
-                Detecting wallets through EIP-6963 and window.qorex...
-              </p>
+              <p className="muted">Detecting wallets through EIP-6963 and window.qorex...</p>
             ) : (
               <>
                 <p>
                   QoreX native provider:{" "}
-                  <strong>
-                    {detection.qorexNative === null ? "not found" : "found"}
-                  </strong>
-                  . QoreX EVM provider:{" "}
-                  <strong>
-                    {detection.qorexEvm === null ? "not found" : "found"}
-                  </strong>
-                  .
+                  <strong>{detection.qorexNative === null ? "not found" : "found"}</strong>. QoreX
+                  EVM provider:{" "}
+                  <strong>{detection.qorexEvm === null ? "not found" : "found"}</strong>.
                 </p>
                 <table>
                   <thead>
@@ -854,9 +786,7 @@ export function App() {
                   <tbody>
                     {detection.evm.length === 0 ? (
                       <tr>
-                        <td colSpan={3}>
-                          No provider announced itself in the discovery window.
-                        </td>
+                        <td colSpan={3}>No provider announced itself in the discovery window.</td>
                       </tr>
                     ) : (
                       detection.evm.map((entry) => (
@@ -865,21 +795,16 @@ export function App() {
                           <td>
                             <code>{entry.info.rdns}</code>
                           </td>
-                          <td>
-                            {entry.provider.isQoreX === true
-                              ? "true"
-                              : "false or absent"}
-                          </td>
+                          <td>{entry.provider.isQoreX === true ? "true" : "false or absent"}</td>
                         </tr>
                       ))
                     )}
                   </tbody>
                 </table>
                 <p className="muted">
-                  Discovery listens before it dispatches{" "}
-                  <code>eip6963:requestProvider</code>. An rdns is
-                  self-attested; the full list is shown rather than silently
-                  trusting one entry.
+                  Discovery listens before it dispatches <code>eip6963:requestProvider</code>. An
+                  rdns is self-attested; the full list is shown rather than silently trusting one
+                  entry.
                 </p>
                 {detection.notes.length > 0 && (
                   <ul className="result-list">
@@ -917,9 +842,7 @@ export function App() {
                       <strong>{reading.nativeChainId}</strong>
                     )}
                     {reading?.nativeError !== null && reading !== null && (
-                      <div className="muted">
-                        enable error: {reading.nativeError}
-                      </div>
+                      <div className="muted">enable error: {reading.nativeError}</div>
                     )}
                   </td>
                 </tr>
@@ -937,9 +860,7 @@ export function App() {
                       <strong>{reading.evmChainId}</strong>
                     )}
                     {reading?.evmError !== null && reading !== null && (
-                      <div className="muted">
-                        eth_chainId error: {reading.evmError}
-                      </div>
+                      <div className="muted">eth_chainId error: {reading.evmError}</div>
                     )}
                   </td>
                 </tr>
@@ -948,15 +869,11 @@ export function App() {
             {guard?.status === "wrong-chain" && (
               <p className="notice bad-notice">{guard.message}</p>
             )}
-            {guard?.status === "unavailable" && (
-              <p className="notice">{guard.message}</p>
-            )}
+            {guard?.status === "unavailable" && <p className="notice">{guard.message}</p>}
             <p className="muted">
-              ASSUMPTION: the source and the runtime record expose no native
-              chain-id getter, so a resolved{" "}
-              <code>enable(qorechain-diana)</code> is treated as the
-              native-chain signal. A failure there is a distinct wrong-chain
-              state, not a generic error.
+              ASSUMPTION: the source and the runtime record expose no native chain-id getter, so a
+              resolved <code>enable(qorechain-diana)</code> is treated as the native-chain signal. A
+              failure there is a distinct wrong-chain state, not a generic error.
             </p>
           </Panel>
 
@@ -965,9 +882,7 @@ export function App() {
             {connection === null ? (
               <p className="muted">
                 No native account was read.{" "}
-                {connectFailure === null
-                  ? ""
-                  : `${connectFailure.code}: ${connectFailure.message}`}
+                {connectFailure === null ? "" : `${connectFailure.code}: ${connectFailure.message}`}
               </p>
             ) : (
               <table>
@@ -978,9 +893,7 @@ export function App() {
                   </tr>
                   <tr>
                     <th>getKey address</th>
-                    <td className="address">
-                      {connection.key?.address ?? "not reported"}
-                    </td>
+                    <td className="address">{connection.key?.address ?? "not reported"}</td>
                   </tr>
                   <tr>
                     <th>algorithm</th>
@@ -1011,9 +924,7 @@ export function App() {
                   <tbody>
                     <tr>
                       <th>eth_accounts[0]</th>
-                      <td className="address">
-                        {evmAccount ?? "none reported"}
-                      </td>
+                      <td className="address">{evmAccount ?? "none reported"}</td>
                     </tr>
                     <tr>
                       <th>native account decoded (ADR-0009)</th>
@@ -1027,11 +938,7 @@ export function App() {
                       <th>account guard</th>
                       <td>
                         <span
-                          className={
-                            identityState.status === "match"
-                              ? "badge good"
-                              : "badge bad"
-                          }
+                          className={identityState.status === "match" ? "badge good" : "badge bad"}
                         >
                           {identityState.status === "match"
                             ? "MATCH"
@@ -1047,17 +954,16 @@ export function App() {
                   <p className="notice bad-notice">{identityState.message}</p>
                 )}
                 <p className="muted">
-                  The guard decodes the active native account&apos;s bech32
-                  payload and requires it to equal <code>eth_accounts[0]</code>.
-                  A coin-118 account has no EVM identity under QoreX, and QoreX
-                  reports the same EVM account whichever account is active, so a
-                  mismatch blocks every signing and sending action (ADR-0009).
+                  The guard decodes the active native account&apos;s bech32 payload and requires it
+                  to equal <code>eth_accounts[0]</code>. A coin-118 account has no EVM identity
+                  under QoreX, and QoreX reports the same EVM account whichever account is active,
+                  so a mismatch blocks every signing and sending action (ADR-0009).
                 </p>
               </>
             )}
             <p className="muted">
-              Only <code>eth_accounts</code> is called. No account-request
-              prompt is raised by this page.
+              Only <code>eth_accounts</code> is called. No account-request prompt is raised by this
+              page.
             </p>
           </Panel>
 
@@ -1067,8 +973,8 @@ export function App() {
             raw={recordOutcome}
           >
             <p>
-              Read <code>{`${REST_HOST}${ACCOUNT_PATH}/{address}`}</code> with
-              the browser fetch API. No proxy is added in this step.
+              Read <code>{`${REST_HOST}${ACCOUNT_PATH}/{address}`}</code> with the browser fetch
+              API. No proxy is added in this step.
             </p>
             <div className="row">
               <button
@@ -1079,9 +985,7 @@ export function App() {
                 {recordBusy ? "Reading..." : "Read account record"}
               </button>
               {address === null && (
-                <span className="muted">
-                  A native account is required first.
-                </span>
+                <span className="muted">A native account is required first.</span>
               )}
             </div>
             {recordOutcome === null ? (
@@ -1089,32 +993,26 @@ export function App() {
             ) : recordOutcome.status === "ok" ? (
               <>
                 <p>
-                  <span className="badge good">
-                    HTTP {recordOutcome.httpStatus}
-                  </span>{" "}
-                  found:{" "}
+                  <span className="badge good">HTTP {recordOutcome.httpStatus}</span> found:{" "}
                   <strong>{recordOutcome.found ? "true" : "false"}</strong>
                   {recordOutcome.account !== null && (
                     <>
                       {" "}
-                      ML-DSA-87 key bytes:{" "}
-                      <strong>{recordOutcome.account.publicKey.length}</strong>,
-                      algorithm id:{" "}
-                      <strong>{recordOutcome.account.algorithmId}</strong>
+                      ML-DSA-87 key bytes: <strong>{recordOutcome.account.publicKey.length}</strong>
+                      , algorithm id: <strong>{recordOutcome.account.algorithmId}</strong>
                     </>
                   )}
                 </p>
                 {!recordOutcome.found && (
                   <p className="muted">
-                    The chain reports no registered PQC key for this address.
-                    Verification in panel 5 cannot succeed.
+                    The chain reports no registered PQC key for this address. Verification in panel
+                    5 cannot succeed.
                   </p>
                 )}
               </>
             ) : recordOutcome.status === "http-error" ? (
               <p className="notice bad-notice">
-                HTTP {recordOutcome.httpStatus}. Exact body:{" "}
-                {recordOutcome.body}
+                HTTP {recordOutcome.httpStatus}. Exact body: {recordOutcome.body}
               </p>
             ) : (
               <p className="notice bad-notice">
@@ -1132,11 +1030,9 @@ export function App() {
               <strong>
                 {recordOutcome === null
                   ? "not observed"
-                  : recordOutcome.status === "network-error" &&
-                      recordOutcome.looksLikeCors
+                  : recordOutcome.status === "network-error" && recordOutcome.looksLikeCors
                     ? "likely blocked (or a network failure); exact error above"
-                    : recordOutcome.status === "ok" ||
-                        recordOutcome.status === "http-error"
+                    : recordOutcome.status === "ok" || recordOutcome.status === "http-error"
                       ? "not blocked (a response was readable)"
                       : "request failed before a response"}
               </strong>
@@ -1144,11 +1040,7 @@ export function App() {
             </p>
           </Panel>
 
-          <Panel
-            id="panel-5"
-            title="5. Sign the fixed test message"
-            raw={panel5Raw}
-          >
+          <Panel id="panel-5" title="5. Sign the fixed test message" raw={panel5Raw}>
             <div className="sign-summary">
               <strong>Before you sign:</strong>
               <table>
@@ -1188,11 +1080,7 @@ export function App() {
               Message: <code>{TEST_MESSAGE}</code>
             </p>
             <div className="row">
-              <button
-                type="button"
-                onClick={() => void signFixedMessage()}
-                disabled={!canSign}
-              >
+              <button type="button" onClick={() => void signFixedMessage()} disabled={!canSign}>
                 {signState.status === "running"
                   ? "Waiting for QoreX..."
                   : "Sign the fixed test message"}
@@ -1207,8 +1095,8 @@ export function App() {
             </div>
             {signState.status === "failed" && (
               <p className="notice bad-notice">
-                The wallet request failed ({signState.code}):{" "}
-                {signState.message}. It was not retried.
+                The wallet request failed ({signState.code}): {signState.message}. It was not
+                retried.
               </p>
             )}
             {signState.status === "done" && (
@@ -1216,11 +1104,7 @@ export function App() {
                 <p>
                   Local verification:{" "}
                   <span
-                    className={
-                      signState.report.status === "verified"
-                        ? "badge good"
-                        : "badge bad"
-                    }
+                    className={signState.report.status === "verified" ? "badge good" : "badge bad"}
                   >
                     {signState.report.status === "verified"
                       ? "VERIFIED"
@@ -1230,25 +1114,21 @@ export function App() {
                 {signState.report.verification.verified ? (
                   <p>
                     The ML-DSA-87 part verified against the on-chain key (
-                    {signState.report.accountKeyBytes ?? "unknown"} bytes) with
-                    the post-quantum part required.
+                    {signState.report.accountKeyBytes ?? "unknown"} bytes) with the post-quantum
+                    part required.
                   </p>
                 ) : (
                   <p className="notice bad-notice">
                     NOT VERIFIED: {signState.report.verification.reason}.{" "}
-                    {signState.report.verification.message}. A signature that
-                    does not verify is never shown as success.
+                    {signState.report.verification.message}. A signature that does not verify is
+                    never shown as success.
                   </p>
                 )}
-                <h3>
-                  Four negative controls, computed locally on the returned
-                  object
-                </h3>
+                <h3>Four negative controls, computed locally on the returned object</h3>
                 <p className="muted">
-                  These call no wallet. Control 4 relabels the fetched on-chain
-                  record with the synthetic control address so the verifier
-                  reaches the key/address check; no key is invented for that
-                  address. Expected: every control is refused.
+                  These call no wallet. Control 4 relabels the fetched on-chain record with the
+                  synthetic control address so the verifier reaches the key/address check; no key is
+                  invented for that address. Expected: every control is refused.
                 </p>
                 <table>
                   <thead>
@@ -1264,16 +1144,8 @@ export function App() {
                         <td>{control.label}</td>
                         <td>{control.expectedReason}</td>
                         <td>
-                          <span
-                            className={
-                              control.result.verified
-                                ? "badge bad"
-                                : "badge good"
-                            }
-                          >
-                            {control.result.verified
-                              ? "UNEXPECTEDLY VERIFIED"
-                              : "REJECTED"}
+                          <span className={control.result.verified ? "badge bad" : "badge good"}>
+                            {control.result.verified ? "UNEXPECTEDLY VERIFIED" : "REJECTED"}
                           </span>
                           {!control.result.verified && (
                             <div className="muted">
@@ -1290,8 +1162,8 @@ export function App() {
                 </table>
                 {signState.report.status === "control-failed" && (
                   <p className="notice bad-notice">
-                    A negative control verified. This run is not a success even
-                    though the positive check passed.
+                    A negative control verified. This run is not a success even though the positive
+                    check passed.
                   </p>
                 )}
               </>
@@ -1311,9 +1183,8 @@ export function App() {
             }}
           >
             <p className="muted">
-              Copied verbatim from the README claims table. A test compares this
-              file with README.md so the panel cannot claim more than the
-              repository does.
+              Copied verbatim from the README claims table. A test compares this file with README.md
+              so the panel cannot claim more than the repository does.
             </p>
             <table>
               <thead>
@@ -1352,13 +1223,12 @@ export function App() {
               <span className="badge bad">OWNER-RUN</span>
             </div>
             <div className="notice bad-notice">
-              <strong>TESTNET DEPLOYMENT WARNING.</strong> The panel behind this
-              warning can ask your wallet to send real transactions on QoreChain
-              Diana. The assistant sends nothing and signs nothing. Every send
-              happens only inside a click handler for a button labelled with
-              exactly what it does, after the chain guard passes. Test tokens
-              only; no monetary value. If the lane check is rejected, stop and
-              read the exact error before doing anything else.
+              <strong>TESTNET DEPLOYMENT WARNING.</strong> The panel behind this warning can ask
+              your wallet to send real transactions on QoreChain Diana. The assistant sends nothing
+              and signs nothing. Every send happens only inside a click handler for a button
+              labelled with exactly what it does, after the chain guard passes. Test tokens only; no
+              monetary value. If the lane check is rejected, stop and read the exact error before
+              doing anything else.
             </div>
             {!showDeployPanel ? (
               <div className="row">
@@ -1368,15 +1238,11 @@ export function App() {
               </div>
             ) : deployProvider === null ? (
               <p className="notice bad-notice">
-                No QoreX EVM provider was found over EIP-6963, so the deployment
-                panel cannot run. No transaction was sent.
+                No QoreX EVM provider was found over EIP-6963, so the deployment panel cannot run.
+                No transaction was sent.
               </p>
             ) : (
-              <DeployPanel
-                provider={deployProvider}
-                guard={guardNow}
-                identity={identityNow}
-              />
+              <DeployPanel provider={deployProvider} guard={guardNow} identity={identityNow} />
             )}
           </section>
         </>

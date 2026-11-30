@@ -3922,3 +3922,12 @@ body {
 .setup-page a {
   color: var(--ink);
 }
+
+/* The shell content is padded inside its width; without this the 1180px cap
+   would add the padding on top and push the KPI row past the viewport. */
+.product-shell,
+.product-shell *,
+.product-shell *::before,
+.product-shell *::after {
+  box-sizing: border-box;
+}

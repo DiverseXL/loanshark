@@ -10,3 +10,6 @@ artifacts/
 *.tsbuildinfo
 .tmp/
 fixtures-out/
+.agents/
+skills-lock.json
+

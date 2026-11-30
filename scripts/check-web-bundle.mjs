@@ -28,7 +28,7 @@ const BUDGETS = {
   // Step 12a adds the full landing sections and the dashboard shell. The CSS
   // measured 33,252 bytes after that work (was 9,821 bytes at Step 12), so the
   // old 20 KiB cap no longer described the page. Step 14b adds the full sidebar,
-  // header, KPI and table rules on top of that and measured 53,979 bytes; the
+  // header, KPI and table rules on top of that and measured 54,989 bytes; the
   // cap is raised to 60 KiB deliberately and recorded in ADR-0022. The intent is
   // still to catch runaway growth, not to force a design below its surfaces.
   cssBytes: 60 * 1024,
@@ -56,10 +56,8 @@ const htmlBytes = statSync(htmlPath).size;
 const problems = [];
 
 // The entry chunk is the one script tag index.html loads.
-const entryName =
-  /<script[^>]+src="\/assets\/([^"]+\.js)"/.exec(html)?.[1] ?? null;
-const entry =
-  entryName === null ? null : files.find((file) => file.name === entryName);
+const entryName = /<script[^>]+src="\/assets\/([^"]+\.js)"/.exec(html)?.[1] ?? null;
+const entry = entryName === null ? null : files.find((file) => file.name === entryName);
 const entryBytes = entry?.bytes ?? js;
 const asyncJs = js - entryBytes;
 
@@ -74,23 +72,16 @@ if (js > BUDGETS.totalJavascriptBytes) {
   );
 }
 if (css > BUDGETS.cssBytes) {
-  problems.push(
-    `CSS is ${css} bytes, over the ${BUDGETS.cssBytes}-byte budget`,
-  );
+  problems.push(`CSS is ${css} bytes, over the ${BUDGETS.cssBytes}-byte budget`);
 }
 if (htmlBytes > BUDGETS.htmlBytes) {
-  problems.push(
-    `index.html is ${htmlBytes} bytes, over the ${BUDGETS.htmlBytes}-byte budget`,
-  );
+  problems.push(`index.html is ${htmlBytes} bytes, over the ${BUDGETS.htmlBytes}-byte budget`);
 }
-if (/<script[^>]+src="https?:/i.test(html))
-  problems.push("the built page loads a remote script");
+if (/<script[^>]+src="https?:/i.test(html)) problems.push("the built page loads a remote script");
 if (/<link[^>]+href="https?:/i.test(html))
   problems.push("the built page loads a remote stylesheet");
-if (/\son[a-z]+="/i.test(html))
-  problems.push("the built page has an inline event handler");
-if (/unsafe-inline|unsafe-eval/.test(html))
-  problems.push("the production CSP was relaxed");
+if (/\son[a-z]+="/i.test(html)) problems.push("the built page has an inline event handler");
+if (/unsafe-inline|unsafe-eval/.test(html)) problems.push("the production CSP was relaxed");
 
 // Step 12: the landing and the vendored engine may only name the links the
 // credits and the verified explorer home require. The main bundle is excluded
@@ -112,13 +103,10 @@ for (const name of readdirSync(join(DIST, "assets"))) {
   if (/\beval\s*\(/.test(text)) problems.push(`${name} contains eval`);
 }
 
-if (!/font-src 'self'/.test(html))
-  problems.push("the production CSP lost font-src 'self'");
+if (!/font-src 'self'/.test(html)) problems.push("the production CSP lost font-src 'self'");
 if (/fonts\.googleapis|fonts\.gstatic/.test(html))
   problems.push("the page names a remote font host");
-const fontFiles = readdirSync(join(DIST, "assets")).filter((name) =>
-  name.endsWith(".woff2"),
-);
+const fontFiles = readdirSync(join(DIST, "assets")).filter((name) => name.endsWith(".woff2"));
 if (fontFiles.length !== 4) {
   problems.push(`expected 4 emitted woff2 files, found ${fontFiles.length}`);
 }

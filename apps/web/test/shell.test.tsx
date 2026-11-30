@@ -31,9 +31,9 @@ const renderShell = (active = "overview") =>
   render(
     <AppShell
       active={active}
-      breadcrumb="LOANS / OVERVIEW"
-      title="Overview"
-      status={{ kind: "live", label: "Live - Diana testnet" }}
+      breadcrumb="HOME"
+      title="Home"
+      status={{ kind: "live", label: "Connected - Diana testnet" }}
       wallet={wallet}
       onConnect={vi.fn()}
       onDisconnect={vi.fn()}
@@ -56,38 +56,35 @@ describe("the one shell", () => {
     renderShell("overview");
     expect(screen.getAllByRole("navigation").length).toBe(1);
     expect(screen.getAllByRole("heading", { level: 1 }).length).toBe(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Overview",
-    );
-    expect(screen.getByText("LOANS / OVERVIEW")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Home");
+    expect(screen.getByText("HOME")).toBeTruthy();
   });
 
   it("renders every section once and marks the active one", () => {
     renderShell("overview");
     expect(NAV.map((entry) => entry.label)).toEqual([
-      "Overview",
+      "Home",
       "Loans",
-      "Requests",
-      "Setup",
+      "Setup details",
       "Diagnostics",
       "Readiness",
+      "Privacy details",
     ]);
     for (const entry of NAV) {
-      expect(
-        screen.getAllByRole("link", { name: new RegExp(entry.label) }).length,
-      ).toBe(1);
+      expect(screen.getAllByRole("link", { name: new RegExp(entry.label) }).length).toBe(1);
     }
-    const active = screen.getByRole("link", { name: /Overview/ });
+    const active = screen.getByRole("link", { name: /Home/ });
     expect(active.getAttribute("aria-current")).toBe("page");
   });
 
-  it("shows the wallet, its guard chips and Unknown money honestly", () => {
+  it("shows the wallet, network and money honestly without banned words", () => {
     renderShell();
     expect(screen.getByText(/qor1hklqws\.\.\.4eykrn/)).toBeTruthy();
-    expect(screen.getByText(/identity match/)).toBeTruthy();
-    expect(screen.getByText(/seal unlocked/)).toBeTruthy();
+    expect(screen.getByText(/Diana \(9800\)/)).toBeTruthy();
     expect(screen.getByText("1.2345")).toBeTruthy();
-    expect(screen.getAllByText("Unknown").length).toBe(1);
+    // Banned words check in shell wallet
+    expect(screen.queryByText(/identity match/)).toBeNull();
+    expect(screen.queryByText(/seal unlocked/)).toBeNull();
   });
 
   it("opens and closes the menu on narrow screens", () => {
@@ -95,19 +92,17 @@ describe("the one shell", () => {
     const menu = screen.getByRole("button", { name: "Menu" });
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(menu);
-    expect(
-      screen
-        .getByRole("button", { name: "Close menu" })
-        .getAttribute("aria-expanded"),
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
   });
 
   it("shows the last-updated time and a stale marker", () => {
     render(
       <AppShell
         active="overview"
-        breadcrumb="LOANS / OVERVIEW"
-        title="Overview"
+        breadcrumb="HOME"
+        title="Home"
         status={{ kind: "offline", label: "Not connected" }}
         wallet={{ ...wallet, connected: false }}
         onConnect={vi.fn()}
@@ -123,25 +118,25 @@ describe("the one shell", () => {
         <p>content</p>
       </AppShell>,
     );
-    expect(screen.getByText(/stale since 12:00:01/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Connect Wallet" })).toBeTruthy();
+    expect(screen.getByText(/Last updated 12:00:01\. Refreshing\.\.\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect QoreX wallet" })).toBeTruthy();
     expect(screen.getByText("Not connected")).toBeTruthy();
   });
 
   it("renders each status pill state with its own tone", () => {
     const cases = [
-      ["live", "Live - Diana testnet"],
+      ["live", "Connected - Diana testnet"],
       ["offline", "Not connected"],
       ["wrong-network", "Wrong network"],
-      ["mismatch", "Switch account"],
+      ["mismatch", "Wrong account selected in QoreX"],
     ] as const;
     for (const [kind, label] of cases) {
       cleanup();
       const { container } = render(
         <AppShell
           active="overview"
-          breadcrumb="LOANS / OVERVIEW"
-          title="Overview"
+          breadcrumb="HOME"
+          title="Home"
           status={{ kind, label }}
           wallet={wallet}
           onConnect={vi.fn()}
@@ -160,19 +155,19 @@ describe("the one shell", () => {
     render(
       <AppShell
         active="overview"
-        breadcrumb="LOANS / OVERVIEW"
-        title="Overview"
-        status={{ kind: "mismatch", label: "Switch account" }}
+        breadcrumb="HOME"
+        title="Home"
+        status={{ kind: "mismatch", label: "Wrong account selected in QoreX" }}
         wallet={wallet}
         onConnect={vi.fn()}
         onDisconnect={vi.fn()}
-        banners={<p role="alert">QoreX has a different account active</p>}
+        banners={<p role="alert">Open QoreX, choose your Ethereum account, then refresh.</p>}
       >
         <p>content</p>
       </AppShell>,
     );
     expect(screen.getByRole("alert").textContent).toContain(
-      "different account active",
+      "Open QoreX, choose your Ethereum account, then refresh.",
     );
   });
 

@@ -35,15 +35,11 @@ export function LoansPage({ state, me }: LoansPageProps) {
     return loans.filter((deal) => {
       if (tab === "borrowing" && deal.role !== "borrower") return false;
       if (tab === "lending" && deal.role !== "lender") return false;
-      if (
-        filter === "needs-action" &&
-        !attention.some((item) => item.dealId === deal.id)
-      ) {
+      if (filter === "needs-action" && !attention.some((item) => item.dealId === deal.id)) {
         return false;
       }
       if (filter === "active" && deal.loan?.state !== "Active") return false;
-      if (filter === "closed" && !CLOSED.has(deal.loan?.state ?? ""))
-        return false;
+      if (filter === "closed" && !CLOSED.has(deal.loan?.state ?? "")) return false;
       if (needle === "") return true;
       return (
         (deal.loanId ?? deal.id).toLowerCase().includes(needle) ||
@@ -56,11 +52,7 @@ export function LoansPage({ state, me }: LoansPageProps) {
     <div className="loans-page">
       {state.data === null ? (
         <section className="card">
-          <h2>
-            {state.loading
-              ? "Reading the chain..."
-              : "Nothing has been read yet"}
-          </h2>
+          <h2>{state.loading ? "Reading the chain..." : "Nothing has been read yet"}</h2>
           {state.refreshError !== null && (
             <div className="notice bad-notice">
               <strong>UNKNOWN:</strong> {state.refreshError}
@@ -74,13 +66,8 @@ export function LoansPage({ state, me }: LoansPageProps) {
         <section className="card" aria-labelledby="loans-heading">
           <h2 id="loans-heading">Your loans</h2>
           {state.refreshError !== null && (
-            <div
-              className={
-                state.stale ? "notice warn-notice" : "notice bad-notice"
-              }
-            >
-              <strong>{state.stale ? "STALE:" : "UNKNOWN:"}</strong>{" "}
-              {state.refreshError}
+            <div className={state.stale ? "notice warn-notice" : "notice bad-notice"}>
+              <strong>{state.stale ? "STALE:" : "UNKNOWN:"}</strong> {state.refreshError}
               <button type="button" className="button" onClick={state.refresh}>
                 Retry
               </button>
@@ -112,9 +99,7 @@ export function LoansPage({ state, me }: LoansPageProps) {
               <select
                 aria-label="Loan state"
                 value={filter}
-                onChange={(event) =>
-                  setFilter(event.target.value as StateFilter)
-                }
+                onChange={(event) => setFilter(event.target.value as StateFilter)}
               >
                 <option value="all">All states</option>
                 <option value="needs-action">Needs action</option>

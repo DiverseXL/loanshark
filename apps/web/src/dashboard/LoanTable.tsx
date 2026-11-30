@@ -1,12 +1,7 @@
 // The loans table, shared by Overview and the Loans page. Rows link to the
 // loan detail; a status chip always carries its text, not colour alone.
 
-import {
-  countdown,
-  formatTokenAmount,
-  viewOf,
-  type Deal,
-} from "@loanshark/dashboard-model";
+import { countdown, formatTokenAmount, viewOf, type Deal } from "@loanshark/dashboard-model";
 import { loanHref } from "../router.js";
 
 const short = (value: string): string =>
@@ -15,19 +10,13 @@ const short = (value: string): string =>
 export const counterpartyOf = (deal: Deal): string => {
   const terms = deal.loan?.terms;
   if (terms === null || terms === undefined) {
-    return (
-      deal.negotiation?.borrowerW ?? deal.negotiation?.lenderW ?? "unknown"
-    );
+    return deal.negotiation?.borrowerW ?? deal.negotiation?.lenderW ?? "unknown";
   }
   return deal.role === "borrower" ? terms.lender : terms.borrower;
 };
 
 export const roleLabel = (deal: Deal): string =>
-  deal.role === "borrower"
-    ? "Borrower"
-    : deal.role === "lender"
-      ? "Lender"
-      : "Observer";
+  deal.role === "borrower" ? "Borrower" : deal.role === "lender" ? "Lender" : "Observer";
 
 export const deadlineOf = (deal: Deal): bigint | null => {
   const loan = deal.loan;
@@ -50,11 +39,7 @@ export function LoanTable({
   readonly emptyText?: string;
 }) {
   if (me === null) {
-    return (
-      <p className="overview-empty">
-        Connect your QoreX wallet to read your loans.
-      </p>
-    );
+    return <p className="overview-empty">Connect your QoreX wallet to read your loans.</p>;
   }
   if (deals.length === 0) {
     return (
@@ -83,10 +68,7 @@ export function LoanTable({
             const view = viewOf(deal, { chainNow, localNow });
             const loan = deal.loan;
             const deadline = deadlineOf(deal);
-            const remaining =
-              deadline === null
-                ? null
-                : countdown(deadline, chainNow, localNow);
+            const remaining = deadline === null ? null : countdown(deadline, chainNow, localNow);
             return (
               <tr key={deal.id}>
                 <td>
@@ -95,23 +77,15 @@ export function LoanTable({
                   </a>
                 </td>
                 <td>{roleLabel(deal)}</td>
-                <td title={counterpartyOf(deal)}>
-                  {short(counterpartyOf(deal))}
-                </td>
+                <td title={counterpartyOf(deal)}>{short(counterpartyOf(deal))}</td>
                 <td
                   className="amount"
-                  title={
-                    loan === null ? undefined : `${loan.principal} base units`
-                  }
+                  title={loan === null ? undefined : `${loan.principal} base units`}
                 >
-                  {loan === null
-                    ? "Unknown"
-                    : formatTokenAmount(loan.principal, loan.token)}
+                  {loan === null ? "Unknown" : formatTokenAmount(loan.principal, loan.token)}
                 </td>
                 <td>
-                  <span className={`chip ${view.chip.tone}`}>
-                    {view.chip.label}
-                  </span>
+                  <span className={`chip ${view.chip.tone}`}>{view.chip.label}</span>
                 </td>
                 <td>
                   {deadline === null

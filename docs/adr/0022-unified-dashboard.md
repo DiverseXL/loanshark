@@ -146,4 +146,4 @@ Step 14b keeps every decision above and adds presentation-only rules:
   route. `LoanArea` keeps the loan detail only; the Loans list is its own page.
 - The CSS budget rises from 48 KiB to 60 KiB because the redesigned shell adds
   the sidebar, header, KPI, table and responsive rules. The measured CSS is
-  53,979 bytes (recorded in `docs/evidence/phase-14b-result.md`).
+  54,989 bytes (recorded in `docs/evidence/phase-14b-result.md`).
