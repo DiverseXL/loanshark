@@ -3891,3 +3891,34 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Setup: a guided checklist inside the shell, with the same panel surfaces. */
+
+.setup-page {
+  display: grid;
+  gap: 24px;
+}
+
+.setup-page h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.setup-page .progress-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.setup-page .progress-list li.done .progress-mark {
+  color: var(--accent);
+}
+
+.setup-page a {
+  color: var(--ink);
+}

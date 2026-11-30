@@ -6,7 +6,11 @@ import type { SealAccountIdentity } from "@loanshark/seal-account";
 import { useState } from "react";
 import { SealPanel } from "../seal/SealPanel.js";
 import { PrivacyNotice } from "./PrivacyNotice.js";
-import { publishBinding, publishCard, type NegotiationDeps } from "./session.js";
+import {
+  publishBinding,
+  publishCard,
+  type NegotiationDeps,
+} from "./session.js";
 
 interface SetupAreaProps {
   readonly deps: NegotiationDeps | null;
@@ -38,7 +42,9 @@ export function SetupArea({
     }
     const result = await publishCard(deps);
     setCardState(
-      result.ok ? "Recipient card published to the relay." : `${result.state}: ${result.message}`,
+      result.ok
+        ? "Recipient card published to the relay."
+        : `${result.state}: ${result.message}`,
     );
   };
 
@@ -77,21 +83,15 @@ export function SetupArea({
             : "Both keys are registered."),
       );
     } catch (err) {
-      setRegistration(`The read failed: ${err instanceof Error ? err.message : String(err)}`);
+      setRegistration(
+        `The read failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   };
 
   return (
-    <section className="panel" aria-labelledby="setup-heading">
-      <div className="panel-head">
-        <h2 id="setup-heading">Setup</h2>
-        <span className="badge">DIANA TESTNET</span>
-      </div>
-      <div className="testnet-banner">
-        TESTNET ONLY - test tokens only, no monetary value. Nothing here sends a transaction.
-      </div>
-
-      <h3>1. Wallet (W) and chain</h3>
+    <section className="setup-page" aria-label="Setup">
+      <h3 id="setup-wallet">1. Wallet (W) and chain</h3>
       <table>
         <tbody>
           <tr>
@@ -114,66 +114,100 @@ export function SetupArea({
       </table>
       {!guardReady && (
         <p className="notice bad-notice">
-          The chain guard must pass before signing. Use the Diagnostics tab to read both chains.
+          The chain guard must pass before signing. Use the Diagnostics tab to
+          read both chains.
         </p>
       )}
 
-      <h3>2. Seal account (E)</h3>
+      <h3 id="setup-seal">2. Seal account (E)</h3>
       <SealPanel onIdentityChange={onIdentityChange} />
 
-      <h3>3. Publish public records</h3>
+      <h3 id="setup-records">3. Publish public records</h3>
       <div className="row">
-        <button type="button" onClick={() => void publishCardNow()} disabled={identity === null}>
+        <button
+          type="button"
+          onClick={() => void publishCardNow()}
+          disabled={identity === null}
+        >
           Publish recipient card
         </button>
         <button
           type="button"
           onClick={() => void publishBindingNow()}
           disabled={
-            identity === null || walletAddress === null || walletEvm === null || !guardReady
+            identity === null ||
+            walletAddress === null ||
+            walletEvm === null ||
+            !guardReady
           }
         >
           Sign and publish the W/E binding statement
         </button>
       </div>
       <p className="muted">
-        The relay URL is {relayUrl}. The relay stores ciphertext and public records only.
+        The relay URL is {relayUrl}. The relay stores ciphertext and public
+        records only.
       </p>
       {cardState !== null && <p className="notice">{cardState}</p>}
       {bindingState !== null && <p className="notice">{bindingState}</p>}
       <PrivacyNotice action="publish-card" />
       <PrivacyNotice action="publish-binding" />
 
-      <h3>4. On-chain registration (read-only)</h3>
+      <h3 id="setup-registration">4. On-chain registration (read-only)</h3>
       <div className="row">
-        <button type="button" onClick={() => void checkRegistration()} disabled={identity === null}>
+        <button
+          type="button"
+          onClick={() => void checkRegistration()}
+          disabled={identity === null}
+        >
           Check ML-DSA-87 and ML-KEM registration
         </button>
       </div>
       <p className="muted">
-        If a key is missing, run <code>scripts/onboard-seal-account.mjs --execute</code> yourself
-        and read the transaction hash back. This page registers nothing.
+        If a key is missing, run{" "}
+        <code>scripts/onboard-seal-account.mjs --execute</code> yourself and
+        read the transaction hash back. This page registers nothing.
       </p>
       {registration !== null && <p className="notice">{registration}</p>}
 
-      <h3>5. Checklist</h3>
-      <ul className="result-list">
+      <h3 id="setup-checklist">5. Checklist</h3>
+      <ul className="progress-list">
         {[
-          { done: walletAddress !== null, text: "QoreX wallet connected" },
-          { done: walletEvm !== null, text: "EVM account readable" },
-          { done: guardReady, text: "Both chain IDs pass the guard" },
-          { done: identity !== null, text: "Seal account created or unlocked in memory" },
+          {
+            done: walletAddress !== null,
+            text: "QoreX wallet connected",
+            href: "#setup-wallet",
+          },
+          {
+            done: walletEvm !== null,
+            text: "EVM account readable",
+            href: "#setup-wallet",
+          },
+          {
+            done: guardReady,
+            text: "Both chain IDs pass the guard",
+            href: "#setup-wallet",
+          },
+          {
+            done: identity !== null,
+            text: "Seal account created or unlocked in memory",
+            href: "#setup-seal",
+          },
           {
             done: cardState !== null && !cardState.startsWith("Counterparty"),
             text: "Recipient card published",
+            href: "#setup-records",
           },
           {
-            done: bindingState !== null && !bindingState.startsWith("Counterparty"),
+            done:
+              bindingState !== null && !bindingState.startsWith("Counterparty"),
             text: "Binding statement published",
+            href: "#setup-records",
           },
         ].map((item) => (
-          <li key={item.text}>
-            {item.done ? "DONE" : "TODO"}: {item.text}
+          <li key={item.text} className={item.done ? "done" : "todo"}>
+            <span className="progress-mark">{item.done ? "DONE" : "TODO"}</span>
+            <a href={item.href}>{item.text}</a>
           </li>
         ))}
       </ul>

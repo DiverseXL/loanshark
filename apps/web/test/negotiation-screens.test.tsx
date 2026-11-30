@@ -105,7 +105,8 @@ describe("Setup screen", () => {
       />,
     );
     expect(screen.getByText("1. Wallet (W) and chain")).toBeTruthy();
-    expect(screen.getByText(/TODO: QoreX wallet connected/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "QoreX wallet connected" })).toBeTruthy();
+    expect(screen.getAllByText("TODO").length).toBeGreaterThan(0);
     expect(screen.getByText(/scripts\/onboard-seal-account\.mjs --execute/)).toBeTruthy();
     expect(screen.getAllByText(/The relay sees/).length).toBeGreaterThan(0);
   });
