@@ -119,7 +119,9 @@ describe("Overview: role summaries", () => {
       role: "lender",
       loan: { ...deal().loan!, loanId: `0x${"02".repeat(32)}` },
     });
-    render(<Overview state={state([borrowed, lent])} me={W} deployment={deployment} setup={setup} />);
+    render(
+      <Overview state={state([borrowed, lent])} me={W} deployment={deployment} setup={setup} />,
+    );
     expect(screen.getAllByText("TestUSD").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Principal out")).toBeTruthy();
     expect(screen.getByText("Total outstanding")).toBeTruthy();
