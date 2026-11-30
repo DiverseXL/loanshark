@@ -763,6 +763,7 @@ export function App() {
           me={address}
           deployment={deployment}
           setup={setupProgress}
+          walletAmount={balances[0]?.value ?? null}
         />
       )}
 

@@ -9,7 +9,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Deal, TokenInfo } from "@loanshark/dashboard-model";
 import { Overview, type SetupProgress } from "../src/dashboard/Overview.js";
 import type { DealsState } from "../src/dashboard/useDeals.js";
-import { NOT_DEPLOYED, type DeploymentConfig } from "../src/negotiation/deployment.js";
+import {
+  NOT_DEPLOYED,
+  type DeploymentConfig,
+} from "../src/negotiation/deployment.js";
 
 const NOW = 1_000_000n;
 const BORROWER = "0x1111111111111111111111111111111111111111";
@@ -22,11 +25,20 @@ const TOKEN: TokenInfo = {
   decimals: 6,
 };
 
+const TOKEN_B: TokenInfo = {
+  label: "TestEUR",
+  address: "0x00000000000000000000000000000000000000bb",
+  decimals: 6,
+};
+
 const deployment: DeploymentConfig = {
   ...NOT_DEPLOYED,
   settlement: "0x0000000000000000000000000000000000000099",
   deploymentBlock: 100,
-  tokens: [{ label: TOKEN.label, address: TOKEN.address, decimals: 6 }],
+  tokens: [
+    { label: TOKEN.label, address: TOKEN.address, decimals: 6 },
+    { label: TOKEN_B.label, address: TOKEN_B.address, decimals: 6 },
+  ],
 };
 
 const setup: SetupProgress = {
@@ -77,7 +89,10 @@ const deal = (overrides: Partial<Deal> = {}): Deal => ({
   ...overrides,
 });
 
-const state = (deals: Deal[], overrides: Partial<DealsState> = {}): DealsState => ({
+const state = (
+  deals: Deal[],
+  overrides: Partial<DealsState> = {},
+): DealsState => ({
   data: {
     status: "ok",
     reason: null,
@@ -94,65 +109,186 @@ const state = (deals: Deal[], overrides: Partial<DealsState> = {}): DealsState =
   ...overrides,
 });
 
+const renderOverview = (
+  deals: Deal[],
+  options: {
+    readonly me?: string | null;
+    readonly walletAmount?: string | null;
+    readonly setup?: SetupProgress;
+    readonly deployment?: DeploymentConfig;
+    readonly overrides?: Partial<DealsState>;
+  } = {},
+) =>
+  render(
+    <Overview
+      state={state(deals, options.overrides)}
+      me={options.me === undefined ? W : options.me}
+      deployment={options.deployment ?? deployment}
+      setup={options.setup ?? setup}
+      walletAmount={
+        options.walletAmount === undefined ? "129.5" : options.walletAmount
+      }
+    />,
+  );
+
 afterEach(() => cleanup());
 
-describe("Overview: role summaries", () => {
-  it("shows a borrower-only wallet its borrowing figures and no lending group", () => {
-    render(<Overview state={state([deal()])} me={W} deployment={deployment} setup={setup} />);
-    expect(screen.getByText("Borrowing")).toBeTruthy();
+describe("Overview: KPI cards", () => {
+  it("renders the four labels and the wallet figure", () => {
+    renderOverview([deal()]);
+    for (const label of [
+      "Active loans",
+      "You owe",
+      "You have lent",
+      "Wallet",
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    expect(screen.getByText("129.5 QOR")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+  });
+
+  it("shows a borrower-only wallet its outstanding amount and None for lending", () => {
+    renderOverview([deal()]);
     expect(screen.getByText("0.95 TestUSD")).toBeTruthy();
-    expect(screen.getByText(/You are not lending anything yet/)).toBeTruthy();
+    expect(screen.getAllByText("None").length).toBe(1);
   });
 
-  it("shows a lender-only wallet principal out and interest expected", () => {
-    const lending = deal({ role: "lender", loan: { ...deal().loan!, outstanding: 1_050_000n } });
-    render(<Overview state={state([lending])} me={W} deployment={deployment} setup={setup} />);
-    expect(screen.getByText("Principal out")).toBeTruthy();
-    expect(screen.getByText("0.05 TestUSD")).toBeTruthy();
-    expect(screen.getByText(/You are not borrowing anything yet/)).toBeTruthy();
+  it("shows a lender-only wallet its principal out and None for borrowing", () => {
+    const lending = deal({
+      role: "lender",
+      loan: { ...deal().loan!, outstanding: 1_050_000n },
+    });
+    renderOverview([lending]);
+    expect(screen.getAllByText("1 TestUSD").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("None").length).toBe(1);
   });
 
-  it("shows both groups for a both-roles wallet, never summing tokens together", () => {
+  it("shows both roles without summing different tokens", () => {
     const borrowed = deal();
     const lent = deal({
       id: `0x${"02".repeat(32)}`,
       role: "lender",
       loan: { ...deal().loan!, loanId: `0x${"02".repeat(32)}` },
     });
-    render(
-      <Overview state={state([borrowed, lent])} me={W} deployment={deployment} setup={setup} />,
-    );
-    expect(screen.getAllByText("TestUSD").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("Principal out")).toBeTruthy();
-    expect(screen.getByText("Total outstanding")).toBeTruthy();
+    renderOverview([borrowed, lent]);
+    expect(screen.getByText("0.95 TestUSD")).toBeTruthy();
+    expect(screen.getAllByText("1 TestUSD").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("1.95 TestUSD")).toBeNull();
+  });
+
+  it("prints one line per token, never a combined total", () => {
+    const first = deal();
+    const second = deal({
+      id: `0x${"03".repeat(32)}`,
+      loan: {
+        ...deal().loan!,
+        loanId: `0x${"03".repeat(32)}`,
+        token: TOKEN_B,
+        outstanding: 250_000n,
+      },
+    });
+    renderOverview([first, second]);
+    expect(screen.getByText("0.95 TestUSD")).toBeTruthy();
+    expect(screen.getByText("0.25 TestEUR")).toBeTruthy();
+    expect(screen.queryByText("1.2", { exact: false })).toBeNull();
+  });
+
+  it("says Connect wallet when no wallet is connected", () => {
+    renderOverview([], { me: null, walletAmount: null });
+    expect(screen.getByRole("link", { name: "Connect wallet" })).toBeTruthy();
+    expect(
+      screen.getByText(/Connect your QoreX wallet to read your loans/),
+    ).toBeTruthy();
+  });
+
+  it("shows Unknown with a title when the balance could not be read", () => {
+    renderOverview([], { walletAmount: null });
+    const unknown = screen.getAllByText("Unknown");
+    expect(unknown.length).toBeGreaterThanOrEqual(1);
+    expect(unknown[0]?.getAttribute("title")).toContain("could not be read");
   });
 });
 
-describe("Overview: attention and honesty", () => {
+describe("Overview: attention, setup and activity", () => {
   it("puts the attention queue first and names the next action", () => {
-    render(<Overview state={state([deal()])} me={W} deployment={deployment} setup={setup} />);
+    renderOverview([deal()]);
     expect(screen.getByText("Needs your action")).toBeTruthy();
     expect(screen.getByText(/Repayment due in about 1h/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Repay the outstanding amount/ }),
+    ).toBeTruthy();
   });
 
-  it("says nothing needs action when the queue is empty", () => {
+  it("gives the invitation empty state when nothing needs action", () => {
     const closed = deal({ loan: { ...deal().loan!, state: "Repaid" } });
-    render(<Overview state={state([closed])} me={W} deployment={deployment} setup={setup} />);
-    expect(screen.getByText("Nothing needs your action.")).toBeTruthy();
+    renderOverview([closed]);
+    expect(
+      screen.getByText(
+        "Nothing needs your action. New requests and offers will appear here.",
+      ),
+    ).toBeTruthy();
   });
 
-  it("marks data stale and keeps it visible after a failed refresh", () => {
-    render(
-      <Overview
-        state={state([deal()], { stale: true, refreshError: "the RPC refused the call" })}
-        me={W}
-        deployment={deployment}
-        setup={setup}
-      />,
-    );
+  it("shows the three numbered setup steps until setup is complete", () => {
+    renderOverview([], {
+      setup: {
+        walletConnected: false,
+        guardReady: false,
+        sealUnlocked: false,
+        contractsDeployed: false,
+      },
+    });
+    for (const step of [
+      "Connect your QoreX wallet",
+      "Create your seal account, the key that opens private messages",
+      "Send a request or open one you received",
+    ]) {
+      expect(screen.getByText(step)).toBeTruthy();
+    }
+  });
+
+  it("replaces the setup card with next deadlines once setup is complete", () => {
+    renderOverview([deal()]);
+    expect(screen.getByText("Next deadlines")).toBeTruthy();
+    expect(screen.queryByText("Get started")).toBeNull();
+  });
+
+  it("sorts recent activity newest first and labels chain against relay", () => {
+    const relay = deal({
+      id: `0x${"04".repeat(32)}`,
+      requestId: "req-2",
+      onChain: false,
+      loan: null,
+      role: "neither",
+      negotiation: {
+        requestId: "req-2",
+        direction: "received",
+        borrowerW: BORROWER,
+        lenderW: LENDER,
+        offer: null,
+        receivedAt: "2026-11-20T10:00:00.000Z",
+        verified: true,
+      },
+      latestBlockTime: null,
+    });
+    renderOverview([relay, deal()]);
+    const items = screen
+      .getAllByRole("listitem")
+      .filter((item) => item.textContent?.includes("Loan "));
+    expect(items[0]?.textContent).toContain("Loan ");
+    expect(screen.getByText("relay")).toBeTruthy();
+    expect(screen.getByText(/Negotiation req-2 received/)).toBeTruthy();
+  });
+});
+
+describe("Overview: honesty states", () => {
+  it("marks data stale and keeps the last good figures", () => {
+    renderOverview([deal()], {
+      overrides: { stale: true, refreshError: "the RPC refused the call" },
+    });
     expect(screen.getByText(/STALE:/)).toBeTruthy();
     expect(screen.getByText(/the last good read/)).toBeTruthy();
-    // The figures are still shown, not replaced by an empty state.
     expect(screen.getByText("0.95 TestUSD")).toBeTruthy();
   });
 
@@ -160,10 +296,16 @@ describe("Overview: attention and honesty", () => {
     const refresh = vi.fn();
     render(
       <Overview
-        state={{ ...state([]), data: null, refreshError: "eth_getLogs failed", refresh }}
+        state={{
+          ...state([]),
+          data: null,
+          refreshError: "eth_getLogs failed",
+          refresh,
+        }}
         me={W}
         deployment={deployment}
         setup={setup}
+        walletAmount={null}
       />,
     );
     expect(screen.getByText(/UNKNOWN:/)).toBeTruthy();
@@ -171,15 +313,18 @@ describe("Overview: attention and honesty", () => {
   });
 
   it("says contracts are not deployed and links to Readiness", () => {
-    render(
-      <Overview
-        state={state([deal()])}
-        me={W}
-        deployment={{ ...deployment, settlement: null }}
-        setup={{ ...setup, contractsDeployed: false }}
-      />,
-    );
-    expect(screen.getByText("Contracts: not deployed.")).toBeTruthy();
+    renderOverview([deal()], {
+      deployment: { ...deployment, settlement: null },
+      setup: { ...setup, contractsDeployed: false },
+    });
+    expect(screen.getByText(/Contracts are not deployed yet./)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Readiness/ })).toBeTruthy();
+  });
+
+  it("shows a real empty state when no loan was found", () => {
+    renderOverview([]);
+    expect(
+      screen.getByText(/No on-chain loan was found for this wallet yet/),
+    ).toBeTruthy();
   });
 });
