@@ -79,6 +79,11 @@ const RequestsPage = lazy(async () => {
   return { default: module.RequestsPage };
 });
 
+const LoansPage = lazy(async () => {
+  const module = await import("./dashboard/LoansPage.js");
+  return { default: module.LoansPage };
+});
+
 const ReadinessPage = lazy(async () => {
   const module = await import("./dashboard/ReadinessPage.js");
   return { default: module.ReadinessPage };
@@ -737,8 +742,14 @@ export function App() {
           relayUrl={RELAY_URL}
         />
       )}
-      {(route.name === "loans" || route.name === "loan") && (
-        <Suspense fallback={<p className="muted">Loading the loan area...</p>}>
+      {route.name === "loans" && (
+        <Suspense fallback={<p className="muted">Loading your loans...</p>}>
+          <LoansPage state={dealsState} me={address} />
+        </Suspense>
+      )}
+
+      {route.name === "loan" && (
+        <Suspense fallback={<p className="muted">Loading the loan...</p>}>
           <LoanArea
             deps={negotiationDeps}
             deployment={deployment}
@@ -752,7 +763,7 @@ export function App() {
             }
             book={book}
             onBookChange={setBook}
-            selectedId={route.name === "loan" ? route.loanId : null}
+            selectedId={route.loanId}
           />
         </Suspense>
       )}

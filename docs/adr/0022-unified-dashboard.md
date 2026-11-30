@@ -127,3 +127,23 @@ Requests and Readiness), but the shared dashboard model and the discovery layer
 load with the app because the shell shows the attention count and the loan list
 is seeded from discovery. The measured entry chunk and the per-chunk sizes are
 recorded in `docs/evidence/phase-14-result.md`.
+
+## Addendum: Step 14b presentation rules
+
+Step 14b keeps every decision above and adds presentation-only rules:
+
+- One token set (`--base`, `--surface`, `--line`, `--ink`, `--muted`,
+  `--accent`, `--warn`, `--danger`, `--ok`) and one type scale (40/44 page
+  title, 34/38 KPI value, 18/24 card title, 15/22 body, 13/18 small, 12/16 mono
+  label). Small uppercase mono labels appear only in the breadcrumb and the KPI
+  labels.
+- One radius scale (cards 16px, controls 10px, pills 999px), the 4/8/12/16/24/
+  32/48 spacing scale, a 240px sidebar and a 1180px content width. Borders only;
+  no shadows, gradients, decorative icons or entrance motion.
+- Instrument Serif 400 (latin woff2 only) is self-hosted for page titles and
+  KPI values; Major Mono Display is used only for the wordmark.
+- The shell renders exactly one navigation landmark and one h1 per product
+  route. `LoanArea` keeps the loan detail only; the Loans list is its own page.
+- The CSS budget rises from 48 KiB to 60 KiB because the redesigned shell adds
+  the sidebar, header, KPI, table and responsive rules. The measured CSS is
+  53,979 bytes (recorded in `docs/evidence/phase-14b-result.md`).

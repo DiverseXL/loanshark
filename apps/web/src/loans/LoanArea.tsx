@@ -99,9 +99,6 @@ const formatAmount = (value: bigint, decimals: number): string => {
   }
 };
 
-const shortAddress = (value: string): string =>
-  value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
-
 export function countdown(deadline: bigint, now: bigint): string {
   const delta = deadline - now;
   if (delta <= 0n) return "passed";
@@ -220,7 +217,6 @@ export function LoanArea(props: LoanAreaProps) {
   const [busy, setBusy] = useState<Busy>(null);
   const [outcome, setOutcome] = useState<ActionResult | null>(null);
   const [repayText, setRepayText] = useState("");
-  const [addId, setAddId] = useState("");
   const [exported, setExported] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -332,52 +328,6 @@ export function LoanArea(props: LoanAreaProps) {
 
   const selectedRead = selected === null ? undefined : reads[selected.loanId];
 
-  // Overview figures come only from this session's book and the contract reads.
-  // Nothing is counted before it has been read or signed in this browser.
-  const stats = useMemo(() => {
-    const primary = deployment.tokens[0];
-    let principal = 0n;
-    let active = 0;
-    for (const loan of book) {
-      const read = reads[loan.loanId];
-      if (read?.status === "ok") {
-        if (read.loan.state === "Active") active++;
-        if (
-          primary !== undefined &&
-          read.loan.token !== null &&
-          read.loan.token.address.toLowerCase() ===
-            primary.address.toLowerCase()
-        ) {
-          principal += read.loan.principal;
-        }
-      } else if (
-        primary !== undefined &&
-        loan.terms !== null &&
-        loan.terms.token.toLowerCase() === primary.address.toLowerCase()
-      ) {
-        principal += loan.terms.principal;
-      }
-    }
-    return {
-      count: book.length,
-      principal,
-      active,
-      decimals: primary?.decimals ?? 0,
-      label: primary?.label ?? "tokens",
-    };
-  }, [book, reads, deployment.tokens]);
-
-  const recent = useMemo(
-    () =>
-      book
-        .flatMap((loan) =>
-          loan.transactions.map((tx) => ({ ...tx, loanId: loan.loanId })),
-        )
-        .slice(-4)
-        .reverse(),
-    [book],
-  );
-
   const record = (loanId: string, result: ActionResult): void => {
     setOutcome(result);
     const tx = "tx" in result ? result.tx : null;
@@ -397,31 +347,6 @@ export function LoanArea(props: LoanAreaProps) {
     } finally {
       setBusy(null);
     }
-  };
-
-  const addLoanById = (): void => {
-    const value = addId.trim();
-    if (!/^0x[0-9a-fA-F]{64}$/.test(value)) {
-      setNotice("A loan id is 0x followed by 64 hex characters.");
-      return;
-    }
-    if (
-      !book.some((entry) => entry.loanId.toLowerCase() === value.toLowerCase())
-    ) {
-      onBookChange([
-        ...book,
-        {
-          loanId: value.toLowerCase(),
-          borrowerW: "",
-          lenderW: "",
-          // Terms are read from the contract; this placeholder is replaced by
-          // the read before any money action can use it.
-          terms: null as unknown as BookLoan["terms"],
-          transactions: [],
-        },
-      ]);
-    }
-    setAddId("");
   };
 
   const onTermsAgreed = (input: TermsAgreedInput): void => {
@@ -467,19 +392,6 @@ export function LoanArea(props: LoanAreaProps) {
     );
   };
 
-  // In-page navigation: scroll smoothly to the loans section.
-  const scrollToLoans = (): void => {
-    const section = document.getElementById("loans-section");
-    if (section === null) return;
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "start",
-    });
-  };
-
   const copy = async (text: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);
@@ -493,242 +405,54 @@ export function LoanArea(props: LoanAreaProps) {
 
   return (
     <div className="loan-area">
-      <div className="dash-stats">
-        <div className="dash-stat">
-          <span className="dash-stat-label">Loans tracked</span>
-          <span className="dash-stat-value">{stats.count}</span>
-          <span className="dash-stat-note">in this browser session</span>
-        </div>
-        <div className="dash-stat">
-          <span className="dash-stat-label">Total principal</span>
-          <span className="dash-stat-value">
-            {stats.count === 0
-              ? "None"
-              : `${formatAmount(stats.principal, stats.decimals)} ${stats.label}`}
-          </span>
-          <span className="dash-stat-note">primary token only</span>
-        </div>
-        <div className={`dash-stat${stats.active > 0 ? " accent" : ""}`}>
-          <span className="dash-stat-label">Active loans</span>
-          <span className="dash-stat-value">{stats.active}</span>
-          <span className="dash-stat-note">
-            {stats.active > 0 ? "repaying now" : "nothing active"}
-          </span>
-        </div>
-        <div className="dash-stat">
-          <span className="dash-stat-label">Wallet</span>
-          {walletAddress === null ? (
-            <a className="dash-stat-value dash-stat-link" href="#/setup">
-              Connect wallet
-            </a>
-          ) : (
-            <span className="dash-stat-value dash-stat-address">
-              {shortAddress(walletAddress)}
-            </span>
-          )}
-          <span className="dash-stat-note">
-            {walletAddress === null
-              ? "QoreX, coin-60 account"
-              : "native account read"}
-          </span>
-        </div>
-      </div>
-
-      <div className="dash-grid">
-        <section className="dash-card" aria-labelledby="activity-title">
-          <div className="dash-card-head">
-            <h2 id="activity-title">Recent activity</h2>
-            <button
-              type="button"
-              className="dash-card-link"
-              onClick={scrollToLoans}
-            >
-              View all
+      {notice !== null && <p className="notice">{notice}</p>}
+      {selected === null ? (
+        <section className="card">
+          <h2>Loan not found</h2>
+          <p className="overview-empty">
+            This loan is not in the current book. Discovery adds a loan when its
+            LoanProposed event names this wallet and the deployment block is
+            recorded.
+          </p>
+        </section>
+      ) : (
+        <LoanView
+          loan={selected}
+          read={selectedRead}
+          walletAddress={walletAddress}
+          walletEvm={walletEvm}
+          controller={controller}
+          deployment={deployment}
+          busy={busy}
+          outcome={outcome}
+          repayText={repayText}
+          setRepayText={setRepayText}
+          onAction={runAction}
+          onCopy={copy}
+          onExport={exportEvidence}
+          deps={deps}
+          tokens={tokens}
+          sentRequests={sentRequests}
+          onRequestSent={onRequestSent}
+          onTermsAgreed={onTermsAgreed}
+        />
+      )}
+      {exported !== null && (
+        <section className="card">
+          <h2>Evidence export</h2>
+          <p className="overview-empty">
+            Paste this block into{" "}
+            <code>docs/evidence/phase-11-owner-run.md</code>. Nothing here is
+            invented; it reflects this session only.
+          </p>
+          <div className="row">
+            <button type="button" onClick={() => void copy(exported)}>
+              Copy evidence JSON
             </button>
           </div>
-          {recent.length === 0 ? (
-            <p className="dash-empty">
-              No activity yet. Create or open a loan to get started.
-            </p>
-          ) : (
-            <ul className="dash-activity">
-              {recent.map((entry) => (
-                <li key={`${entry.loanId}-${entry.id}`}>
-                  <span className="dash-activity-action">{entry.action}</span>
-                  <code>{entry.loanId.slice(0, 10)}...</code>
-                  <span
-                    className={
-                      entry.lifecycle === "Confirmed" ? "chip good" : "chip"
-                    }
-                  >
-                    {entry.lifecycle}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <pre>{exported}</pre>
         </section>
-
-        <section className="dash-card" aria-labelledby="started-title">
-          <div className="dash-card-head">
-            <h2 id="started-title">Get started</h2>
-          </div>
-          <ol className="dash-steps">
-            <li>
-              <span>01</span>
-              <a href="#/setup">Set up QoreX and the seal account</a>
-            </li>
-            <li>
-              <span>02</span>
-              <a href="#/setup">Create or accept a sealed offer</a>
-            </li>
-            <li>
-              <span>03</span>
-              <button
-                type="button"
-                className="dash-step-btn"
-                onClick={scrollToLoans}
-              >
-                Track and settle the loan
-              </button>
-            </li>
-          </ol>
-        </section>
-      </div>
-
-      <section
-        className="dash-loans"
-        id="loans-section"
-        aria-labelledby="loans-title"
-      >
-        <div className="dash-section-head">
-          <h2 id="loans-title">Your loans</h2>
-          <span className="muted small">{stats.count} tracked</span>
-        </div>
-        <div className="loans-layout">
-          <aside className="loan-list" aria-label="Loans">
-            <div className="row">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => setRefreshKey((value) => value + 1)}
-              >
-                Refresh
-              </button>
-              <span className="muted">
-                {controller === null
-                  ? "contracts: not deployed"
-                  : "10 s auto-refresh"}
-              </span>
-            </div>
-            <div className="row">
-              <input
-                aria-label="Loan id"
-                placeholder="0x loan id"
-                value={addId}
-                onChange={(event) => setAddId(event.target.value)}
-              />
-              <button type="button" onClick={addLoanById}>
-                Add loan
-              </button>
-            </div>
-            {book.length === 0 ? (
-              <p className="muted">
-                No loan in this session yet. Accept an offer in the borrower
-                view, or add a loan id to view it read-only.
-              </p>
-            ) : (
-              <ul className="loan-cards">
-                {book.map((loan) => {
-                  const read = reads[loan.loanId];
-                  const terms =
-                    read?.status === "ok" ? read.loan.terms : loan.terms;
-                  const state =
-                    read === undefined
-                      ? "UNKNOWN"
-                      : read.status === "ok"
-                        ? read.loan.state
-                        : "UNKNOWN";
-                  const role = ROLE_OF(walletAddress, terms, state);
-                  const overdue =
-                    read?.status === "ok" &&
-                    read.loan.state === "Active" &&
-                    read.loan.latestBlockTime !== null &&
-                    read.loan.terms !== null &&
-                    read.loan.latestBlockTime >
-                      read.loan.terms.dueDate + read.loan.terms.graceSeconds;
-                  const chip = statusChip(role, state, overdue);
-                  return (
-                    <li key={loan.loanId}>
-                      <a
-                        className={`loan-card${selected?.loanId === loan.loanId ? " selected" : ""}`}
-                        href={loanHref(loan.loanId)}
-                      >
-                        <span className="loan-card-id">
-                          {loan.loanId.slice(0, 10)}...
-                        </span>
-                        <span className={chip.className}>{chip.label}</span>
-                        <span className="muted small">{role}</span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {deployment.settlement === null && (
-              <p className="notice">
-                Contracts: not deployed. Every money action is disabled.
-              </p>
-            )}
-          </aside>
-
-          <section className="loan-main" aria-label="Selected loan">
-            {notice !== null && <p className="notice">{notice}</p>}
-            {selected === null ? (
-              <p className="muted">
-                Select a loan on the left, or accept an offer to create one.
-              </p>
-            ) : (
-              <LoanView
-                loan={selected}
-                read={selectedRead}
-                walletAddress={walletAddress}
-                walletEvm={walletEvm}
-                controller={controller}
-                deployment={deployment}
-                busy={busy}
-                outcome={outcome}
-                repayText={repayText}
-                setRepayText={setRepayText}
-                onAction={runAction}
-                onCopy={copy}
-                onExport={exportEvidence}
-                deps={deps}
-                tokens={tokens}
-                sentRequests={sentRequests}
-                onRequestSent={onRequestSent}
-                onTermsAgreed={onTermsAgreed}
-              />
-            )}
-            {exported !== null && (
-              <div className="panel">
-                <h3>Evidence export</h3>
-                <p className="muted">
-                  Paste this block into{" "}
-                  <code>docs/evidence/phase-11-owner-run.md</code>. Nothing here
-                  is invented; it reflects this session only.
-                </p>
-                <div className="row">
-                  <button type="button" onClick={() => void copy(exported)}>
-                    Copy evidence JSON
-                  </button>
-                </div>
-                <pre>{exported}</pre>
-              </div>
-            )}
-          </section>
-        </div>
-      </section>
+      )}
     </div>
   );
 }

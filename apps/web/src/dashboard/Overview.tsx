@@ -7,7 +7,6 @@ import {
   countdown,
   formatTokenAmount,
   kpis,
-  viewOf,
   type AttentionItem,
   type Deal,
   type TokenKpi,
@@ -15,6 +14,7 @@ import {
 import type { ReactNode } from "react";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
 import { loanHref } from "../router.js";
+import { deadlineOf, LoanTable, roleLabel } from "./LoanTable.js";
 import type { DealsState } from "./useDeals.js";
 
 export interface SetupProgress {
@@ -35,32 +35,6 @@ interface OverviewProps {
 
 const short = (value: string): string =>
   value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
-
-const counterpartyOf = (deal: Deal): string => {
-  const terms = deal.loan?.terms;
-  if (terms === null || terms === undefined) {
-    return (
-      deal.negotiation?.borrowerW ?? deal.negotiation?.lenderW ?? "unknown"
-    );
-  }
-  return deal.role === "borrower" ? terms.lender : terms.borrower;
-};
-
-const roleLabel = (deal: Deal): string =>
-  deal.role === "borrower"
-    ? "Borrower"
-    : deal.role === "lender"
-      ? "Lender"
-      : "Observer";
-
-const deadlineOf = (deal: Deal): bigint | null => {
-  const loan = deal.loan;
-  if (loan === null) return null;
-  if (loan.state === "Funded") return loan.terms.claimDeadline;
-  if (loan.state === "Proposed") return loan.terms.fundingDeadline;
-  if (loan.state === "Active") return loan.terms.dueDate;
-  return null;
-};
 
 function TokenLines({
   rows,
@@ -257,97 +231,6 @@ function ActivityFeed({ deals }: { readonly deals: readonly Deal[] }) {
   );
 }
 
-function LoansTable({
-  deals,
-  chainNow,
-  me,
-}: {
-  readonly deals: readonly Deal[];
-  readonly chainNow: bigint | null;
-  readonly me: string | null;
-}) {
-  const loans = deals.filter((deal) => deal.onChain);
-  if (me === null) {
-    return (
-      <p className="overview-empty">
-        Connect your QoreX wallet to read your loans.
-      </p>
-    );
-  }
-  if (loans.length === 0) {
-    return (
-      <p className="overview-empty">
-        No on-chain loan was found for this wallet yet. If you expect one, check
-        that the deployment block is recorded; discovery never scans from block
-        zero.
-      </p>
-    );
-  }
-  const localNow = Math.floor(Date.now() / 1000);
-  return (
-    <div className="table-scroll">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th scope="col">Loan</th>
-            <th scope="col">Your role</th>
-            <th scope="col">Counterparty</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Status</th>
-            <th scope="col">Next date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {loans.map((deal) => {
-            const view = viewOf(deal, { chainNow, localNow });
-            const loan = deal.loan;
-            const deadline = deadlineOf(deal);
-            const remaining =
-              deadline === null
-                ? null
-                : countdown(deadline, chainNow, localNow);
-            return (
-              <tr key={deal.id}>
-                <td>
-                  <a href={loanHref(deal.id)} title={deal.loanId ?? deal.id}>
-                    {short(deal.loanId ?? deal.id)}
-                  </a>
-                </td>
-                <td>{roleLabel(deal)}</td>
-                <td title={counterpartyOf(deal)}>
-                  {short(counterpartyOf(deal))}
-                </td>
-                <td
-                  className="amount"
-                  title={
-                    loan === null ? undefined : `${loan.principal} base units`
-                  }
-                >
-                  {loan === null
-                    ? "Unknown"
-                    : formatTokenAmount(loan.principal, loan.token)}
-                </td>
-                <td>
-                  <span className={`chip ${view.chip.tone}`}>
-                    {view.chip.label}
-                  </span>
-                </td>
-                <td>
-                  {deadline === null
-                    ? "-"
-                    : remaining === null || remaining.status === "unknown"
-                      ? "Unknown"
-                      : `~${remaining.text}`}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export function Overview({
   state,
   me,
@@ -493,7 +376,11 @@ export function Overview({
 
       <section className="card" aria-labelledby="loans-heading">
         <h2 id="loans-heading">Your loans</h2>
-        <LoansTable deals={deals} chainNow={data.chainNow} me={me} />
+        <LoanTable
+          deals={deals.filter((deal) => deal.onChain)}
+          chainNow={data.chainNow}
+          me={me}
+        />
       </section>
 
       <section className="card" aria-labelledby="activity-heading">
