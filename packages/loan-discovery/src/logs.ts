@@ -47,10 +47,7 @@ export function loanIdOfLog(log: unknown): string | null {
   return loanId.toLowerCase();
 }
 
-async function getLogs(
-  request: RpcRequest,
-  filter: Record<string, unknown>,
-): Promise<unknown> {
+async function getLogs(request: RpcRequest, filter: Record<string, unknown>): Promise<unknown> {
   return request("eth_getLogs", [filter]);
 }
 
@@ -126,7 +123,10 @@ export async function collectProposalLogIds(
   config: DiscoveryConfig,
   topics: readonly (string | null)[],
   probe: RangeProbe,
-): Promise<{ ok: true; value: CollectedLogs } | { ok: false; code: "RPC_ERROR" | "MALFORMED_LOGS"; reason: string }> {
+): Promise<
+  | { ok: true; value: CollectedLogs }
+  | { ok: false; code: "RPC_ERROR" | "MALFORMED_LOGS"; reason: string }
+> {
   const start = config.deploymentBlock;
   const settlement = config.settlement;
   if (start === null || settlement === null) {

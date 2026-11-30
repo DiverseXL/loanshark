@@ -22,7 +22,9 @@ const CONFIG: DiscoveryConfig = {
   chainId: 9800,
   settlement: SETTLEMENT,
   deploymentBlock: 100,
-  tokens: [{ label: "TestUSD", address: "0x00000000000000000000000000000000000000bb", decimals: 6 }],
+  tokens: [
+    { label: "TestUSD", address: "0x00000000000000000000000000000000000000bb", decimals: 6 },
+  ],
   maxRange: 1_000,
 };
 
@@ -69,7 +71,8 @@ describe("the downward range probe", () => {
       if (method === "eth_blockNumber") return "0x3e8"; // 1000
       if (method === "eth_getLogs") {
         const filter = (params as [{ fromBlock: string; toBlock: string }])[0];
-        const span = Number.parseInt(filter.toBlock, 16) - Number.parseInt(filter.fromBlock, 16) + 1;
+        const span =
+          Number.parseInt(filter.toBlock, 16) - Number.parseInt(filter.fromBlock, 16) + 1;
         if (span > 250) throw new Error("block range too large: maximum is 250");
         accepted.push(span);
         return [];
@@ -199,16 +202,24 @@ describe("discoverLoans failures are typed UNKNOWN", () => {
   });
 
   it("refuses without a settlement address", async () => {
-    const result = await discoverLoans(BORROWER, { ...CONFIG, settlement: null }, {
-      request: async () => null,
-    });
+    const result = await discoverLoans(
+      BORROWER,
+      { ...CONFIG, settlement: null },
+      {
+        request: async () => null,
+      },
+    );
     expect(result.status === "unknown" && result.code).toBe("NOT_DEPLOYED");
   });
 
   it("refuses without a deployment block and says to record it", async () => {
-    const result = await discoverLoans(BORROWER, { ...CONFIG, deploymentBlock: null }, {
-      request: async () => null,
-    });
+    const result = await discoverLoans(
+      BORROWER,
+      { ...CONFIG, deploymentBlock: null },
+      {
+        request: async () => null,
+      },
+    );
     expect(result.status).toBe("unknown");
     if (result.status !== "unknown") return;
     expect(result.code).toBe("NO_DEPLOYMENT_BLOCK");

@@ -57,10 +57,7 @@ function controllerConfig(config: DiscoveryConfig): LoanControllerConfig {
  * positional filter correct: borrower is the second indexed argument (topic 2)
  * and lender the third (topic 3), so a null cannot be dropped.
  */
-export function proposalTopics(
-  party: "borrower" | "lender",
-  address: string,
-): (string | null)[] {
+export function proposalTopics(party: "borrower" | "lender", address: string): (string | null)[] {
   const topics = encodeEventTopics({
     abi: SETTLEMENT_EVENTS_ABI,
     eventName: "LoanProposed",
@@ -114,7 +111,11 @@ export async function discoverLoans(
 ): Promise<DiscoveryResult> {
   const evmAddress = normalizedAddress(me);
   if (evmAddress === null) {
-    return { status: "unknown", code: "NO_WALLET", reason: "There is no readable connected wallet." };
+    return {
+      status: "unknown",
+      code: "NO_WALLET",
+      reason: "There is no readable connected wallet.",
+    };
   }
   if (!isAddress(config.settlement)) {
     return {
@@ -237,7 +238,11 @@ export async function fetchActivity(
   const times = blockTimes(deps.request);
   const events: ChainEvent[] = [];
 
-  for (let from = config.deploymentBlock; from <= probe.value.latestBlock; from += probe.value.range) {
+  for (
+    let from = config.deploymentBlock;
+    from <= probe.value.latestBlock;
+    from += probe.value.range
+  ) {
     const to = Math.min(from + probe.value.range - 1, probe.value.latestBlock);
     let logs: unknown;
     try {
@@ -289,7 +294,9 @@ export async function fetchActivity(
     }
   }
 
-  events.sort((a, b) => (a.blockNumber === b.blockNumber ? 0 : a.blockNumber > b.blockNumber ? -1 : 1));
+  events.sort((a, b) =>
+    a.blockNumber === b.blockNumber ? 0 : a.blockNumber > b.blockNumber ? -1 : 1,
+  );
   return { status: "ok", events };
 }
 

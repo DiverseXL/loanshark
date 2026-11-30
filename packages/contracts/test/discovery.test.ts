@@ -20,8 +20,10 @@ import { deployWorld, makeTerms, ONE_USD } from "./support.js";
 
 type Net = Awaited<ReturnType<typeof network.create>>;
 
-const requestOf = (net: Net): RpcRequest => (method, params) =>
-  net.provider.request({ method, params } as never);
+const requestOf =
+  (net: Net): RpcRequest =>
+  (method, params) =>
+    net.provider.request({ method, params } as never);
 
 /** JSON with BigInt rendered as a decimal string, for assertion messages. */
 const show = (value: unknown): string =>
@@ -31,7 +33,9 @@ describe("loan discovery on the in-process Hardhat network (REAL chain)", async 
   const net = await network.create();
   const world = await deployWorld(net);
   const request = requestOf(net);
-  const chainId = Number(await net.provider.request({ method: "eth_chainId", params: [] } as never));
+  const chainId = Number(
+    await net.provider.request({ method: "eth_chainId", params: [] } as never),
+  );
   const deploymentBlock = Number(
     await net.provider.request({ method: "eth_blockNumber", params: [] } as never),
   );
@@ -90,9 +94,7 @@ describe("loan discovery on the in-process Hardhat network (REAL chain)", async 
     assert.equal(result.loans.length, 2);
     assert.ok(result.range <= 100 && result.range >= 1);
 
-    const byId = new Map(
-      result.loans.map((entry) => [entry.loanId, entry] as const),
-    );
+    const byId = new Map(result.loans.map((entry) => [entry.loanId, entry] as const));
     const first = byId.get(loanId1);
     const second = byId.get(loanId2);
     assert.equal(first?.status, "ok");
@@ -115,8 +117,14 @@ describe("loan discovery on the in-process Hardhat network (REAL chain)", async 
     const loans = result.loans
       .filter((entry): entry is Extract<typeof entry, { status: "ok" }> => entry.status === "ok")
       .map((entry) => entry.loan);
-    assert.equal(deriveRole(b.account.address, loans.find((loan) => loan.loanId === loanId1)!.terms), "lender");
-    assert.equal(deriveRole(b.account.address, loans.find((loan) => loan.loanId === loanId2)!.terms), "borrower");
+    assert.equal(
+      deriveRole(b.account.address, loans.find((loan) => loan.loanId === loanId1)!.terms),
+      "lender",
+    );
+    assert.equal(
+      deriveRole(b.account.address, loans.find((loan) => loan.loanId === loanId2)!.terms),
+      "borrower",
+    );
   });
 
   it("discovers nothing for a stranger, without an error", async function () {

@@ -2,12 +2,7 @@
 
 import type { Chip, Clock, Deal, DealView, LoanState } from "./types.js";
 
-const CLOSED: ReadonlySet<LoanState> = new Set([
-  "Repaid",
-  "Cancelled",
-  "Expired",
-  "Refunded",
-]);
+const CLOSED: ReadonlySet<LoanState> = new Set(["Repaid", "Cancelled", "Expired", "Refunded"]);
 
 function isOverdue(deal: Deal, clock: Clock): boolean {
   if (deal.loan === null) return false;

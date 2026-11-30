@@ -34,8 +34,7 @@ function buildNegotiations(items: readonly RelayItem[]): Negotiation[] {
     const request = list.find((item) => item.kind === "request");
     const offerItems = list.filter((item) => item.kind === "offer");
     const offerItem = offerItems[0];
-    const borrowerW =
-      request?.senderW ?? (offerItem !== undefined ? offerItem.recipientW : null);
+    const borrowerW = request?.senderW ?? (offerItem !== undefined ? offerItem.recipientW : null);
     const lenderW = request?.recipientW ?? (offerItem !== undefined ? offerItem.senderW : null);
     const direction = offerItem?.direction ?? request?.direction ?? "received";
     const dates = list.map((item) => item.createdAt).sort();

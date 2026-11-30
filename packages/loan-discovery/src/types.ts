@@ -9,7 +9,6 @@ import type {
   RelayItem,
 } from "@loanshark/dashboard-model";
 
-
 export type DiscoveryFailureCode =
   | "NO_WALLET"
   | "NOT_DEPLOYED"
@@ -43,7 +42,11 @@ export interface DiscoveryConfig {
   readonly settlement: string | null;
   /** Discovery starts here. Absent means UNKNOWN, never a scan from zero. */
   readonly deploymentBlock: number | null;
-  readonly tokens: readonly { readonly label: string; readonly address: string; readonly decimals: number }[];
+  readonly tokens: readonly {
+    readonly label: string;
+    readonly address: string;
+    readonly decimals: number;
+  }[];
   /** The upper bound the downward probe starts from. */
   readonly maxRange?: number;
 }
@@ -62,10 +65,14 @@ export interface RelayMetadata {
 }
 
 export interface RelaySource {
-  getInbox(walletAddress: string): Promise<
+  getInbox(
+    walletAddress: string,
+  ): Promise<
     { ok: true; value: RelayMetadata[] } | { ok: false; refusal: string; message: string }
   >;
-  getOutbox(walletAddress: string): Promise<
+  getOutbox(
+    walletAddress: string,
+  ): Promise<
     { ok: true; value: RelayMetadata[] } | { ok: false; refusal: string; message: string }
   >;
 }

@@ -62,7 +62,8 @@ interface AppShellProps {
   readonly attentionCount?: number | null;
 }
 
-const short = (value: string): string => (value.length <= 18 ? value : `${value.slice(0, 10)}...${value.slice(-6)}`);
+const short = (value: string): string =>
+  value.length <= 18 ? value : `${value.slice(0, 10)}...${value.slice(-6)}`;
 
 function CopyButton({ value, label }: { readonly value: string; readonly label: string }) {
   const [copied, setCopied] = useState(false);
@@ -84,12 +85,22 @@ function CopyButton({ value, label }: { readonly value: string; readonly label: 
   );
 }
 
-function GuardChip({ ok, children }: { readonly ok: boolean | null; readonly children: ReactNode }) {
+function GuardChip({
+  ok,
+  children,
+}: {
+  readonly ok: boolean | null;
+  readonly children: ReactNode;
+}) {
   const className = ok === true ? "chip good" : ok === false ? "chip bad" : "chip";
   return <span className={className}>{children}</span>;
 }
 
-function WalletBlock({ wallet, onConnect, onDisconnect }: {
+function WalletBlock({
+  wallet,
+  onConnect,
+  onDisconnect,
+}: {
   readonly wallet: WalletView;
   readonly onConnect: () => void;
   readonly onDisconnect: () => void;
@@ -121,12 +132,14 @@ function WalletBlock({ wallet, onConnect, onDisconnect }: {
           )}
           <div className="wallet-chips">
             <GuardChip ok={wallet.chainOk}>chain {wallet.chainLabel}</GuardChip>
-            <GuardChip ok={wallet.identity === "match" ? true : wallet.identity === "unchecked" ? null : false}>
+            <GuardChip
+              ok={
+                wallet.identity === "match" ? true : wallet.identity === "unchecked" ? null : false
+              }
+            >
               identity {wallet.identity === "match" ? "match" : wallet.identity.replace("-", " ")}
             </GuardChip>
-            <GuardChip ok={wallet.seal === "unlocked" ? true : null}>
-              seal {wallet.seal}
-            </GuardChip>
+            <GuardChip ok={wallet.seal === "unlocked" ? true : null}>seal {wallet.seal}</GuardChip>
           </div>
           <dl className="wallet-balances">
             {wallet.balances.map((balance) => (
@@ -202,7 +215,11 @@ export function AppShell({
           <Wordmark className="shell-wordmark" />
         </header>
 
-        <aside id={menuId} className={menuOpen ? "shell-sidebar open" : "shell-sidebar"} aria-label="Dashboard">
+        <aside
+          id={menuId}
+          className={menuOpen ? "shell-sidebar open" : "shell-sidebar"}
+          aria-label="Dashboard"
+        >
           <div className="shell-brand">
             <Wordmark className="shell-wordmark" />
             <span className="chip">TESTNET</span>

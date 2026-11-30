@@ -30,7 +30,8 @@ interface OverviewProps {
   readonly setup: SetupProgress;
 }
 
-const short = (value: string): string => (value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`);
+const short = (value: string): string =>
+  value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
 
 const counterpartyOf = (deal: Deal): string => {
   const terms = deal.loan?.terms;
@@ -40,7 +41,13 @@ const counterpartyOf = (deal: Deal): string => {
   return deal.role === "borrower" ? terms.lender : terms.borrower;
 };
 
-function AttentionRow({ item, deal }: { readonly item: AttentionItem; readonly deal: Deal | undefined }) {
+function AttentionRow({
+  item,
+  deal,
+}: {
+  readonly item: AttentionItem;
+  readonly deal: Deal | undefined;
+}) {
   const href = deal !== undefined && deal.onChain ? loanHref(deal.id) : "#/requests";
   return (
     <li className={item.unknown ? "attention-item unknown" : "attention-item"}>
@@ -55,7 +62,13 @@ function AttentionRow({ item, deal }: { readonly item: AttentionItem; readonly d
   );
 }
 
-function KpiGroup({ title, rows, emptyText, cta, chainNow }: {
+function KpiGroup({
+  title,
+  rows,
+  emptyText,
+  cta,
+  chainNow,
+}: {
   readonly title: string;
   readonly rows: readonly TokenKpi[];
   readonly emptyText: string;
@@ -240,7 +253,9 @@ export function Overview({ state, me, deployment, setup }: OverviewProps) {
       {refreshError !== null && (
         <div className={stale ? "notice warn-notice stale-banner" : "notice bad-notice"}>
           <strong>{stale ? "STALE:" : "UNKNOWN:"}</strong> {refreshError}.{" "}
-          {stale ? "The figures below are the last good read, not current." : "No figure below is fresh."}
+          {stale
+            ? "The figures below are the last good read, not current."
+            : "No figure below is fresh."}
           <button type="button" className="button" onClick={state.refresh}>
             Retry
           </button>
@@ -361,7 +376,9 @@ export function Overview({ state, me, deployment, setup }: OverviewProps) {
       </section>
 
       {!setup.contractsDeployed && (
-        <p className="muted small">Discovery is still read-only; nothing on this page sends a transaction.</p>
+        <p className="muted small">
+          Discovery is still read-only; nothing on this page sends a transaction.
+        </p>
       )}
     </div>
   );

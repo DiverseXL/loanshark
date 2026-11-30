@@ -166,9 +166,9 @@ describe("chipFor", () => {
       label: "Waiting on you",
       tone: "good",
     });
-    expect(chipFor(deal({ role: "borrower", loan: loan({ state: "Proposed" }) }), CLOCK).label).toBe(
-      "Waiting on them",
-    );
+    expect(
+      chipFor(deal({ role: "borrower", loan: loan({ state: "Proposed" }) }), CLOCK).label,
+    ).toBe("Waiting on them");
     expect(chipFor(deal({ loan: loan({ state: "Active" }) }), CLOCK).label).toBe("Active");
     expect(chipFor(deal({ loan: loan({ state: "Repaid" }) }), CLOCK).label).toBe("Closed");
     expect(chipFor(deal({ unknownReason: "rpc down" }), CLOCK).label).toBe("Unknown");
@@ -183,15 +183,19 @@ describe("chipFor", () => {
   });
 
   it("marks a received negotiation Waiting on you", () => {
-    const d = deal({ loan: null, role: "lender", negotiation: {
-      requestId: "req-1",
-      direction: "received",
-      borrowerW: "qor1b",
-      lenderW: "qor1l",
-      offer: null,
-      receivedAt: "2026-11-30T00:00:00Z",
-      verified: false,
-    } });
+    const d = deal({
+      loan: null,
+      role: "lender",
+      negotiation: {
+        requestId: "req-1",
+        direction: "received",
+        borrowerW: "qor1b",
+        lenderW: "qor1l",
+        offer: null,
+        receivedAt: "2026-11-30T00:00:00Z",
+        verified: false,
+      },
+    });
     expect(chipFor(d, CLOCK).label).toBe("Waiting on you");
   });
 });
@@ -241,11 +245,22 @@ describe("mergeDeals", () => {
 describe("attentionItems: borrower rules", () => {
   it("asks for a review when an offer is verified and eligible", () => {
     const items = attentionItems(
-      [deal({ loan: null, onChain: false, role: "borrower",
-        negotiation: {
-          requestId: "req-1", direction: "received", borrowerW: "qor1b", lenderW: "qor1l",
-          offer: offer({ eligible: true }), receivedAt: "2026-11-30T00:00:00Z", verified: true,
-        } })],
+      [
+        deal({
+          loan: null,
+          onChain: false,
+          role: "borrower",
+          negotiation: {
+            requestId: "req-1",
+            direction: "received",
+            borrowerW: "qor1b",
+            lenderW: "qor1l",
+            offer: offer({ eligible: true }),
+            receivedAt: "2026-11-30T00:00:00Z",
+            verified: true,
+          },
+        }),
+      ],
       BORROWER,
       CLOCK,
     );
@@ -254,11 +269,22 @@ describe("attentionItems: borrower rules", () => {
 
   it("names the failed checks when an offer is not eligible", () => {
     const items = attentionItems(
-      [deal({ loan: null, onChain: false, role: "borrower",
-        negotiation: {
-          requestId: "req-1", direction: "received", borrowerW: "qor1b", lenderW: "qor1l",
-          offer: offer({ eligible: false, failedChecks: 2 }), receivedAt: "2026-11-30T00:00:00Z", verified: true,
-        } })],
+      [
+        deal({
+          loan: null,
+          onChain: false,
+          role: "borrower",
+          negotiation: {
+            requestId: "req-1",
+            direction: "received",
+            borrowerW: "qor1b",
+            lenderW: "qor1l",
+            offer: offer({ eligible: false, failedChecks: 2 }),
+            receivedAt: "2026-11-30T00:00:00Z",
+            verified: true,
+          },
+        }),
+      ],
       BORROWER,
       CLOCK,
     );
@@ -268,12 +294,26 @@ describe("attentionItems: borrower rules", () => {
 
   it("asks the borrower to propose once both confirmations verify", () => {
     const items = attentionItems(
-      [deal({ onChain: false, loan: null, role: "borrower", confirmations: {
-        borrower: "verified", lender: "verified",
-      }, negotiation: {
-        requestId: "req-1", direction: "received", borrowerW: "qor1b", lenderW: "qor1l",
-        offer: offer({ terms: terms() }), receivedAt: "2026-11-30T00:00:00Z", verified: true,
-      } })],
+      [
+        deal({
+          onChain: false,
+          loan: null,
+          role: "borrower",
+          confirmations: {
+            borrower: "verified",
+            lender: "verified",
+          },
+          negotiation: {
+            requestId: "req-1",
+            direction: "received",
+            borrowerW: "qor1b",
+            lenderW: "qor1l",
+            offer: offer({ terms: terms() }),
+            receivedAt: "2026-11-30T00:00:00Z",
+            verified: true,
+          },
+        }),
+      ],
       BORROWER,
       CLOCK,
     );
@@ -291,7 +331,12 @@ describe("attentionItems: borrower rules", () => {
 
   it("shows a repayment due within 72 hours", () => {
     const items = attentionItems(
-      [deal({ role: "borrower", loan: loan({ state: "Active", terms: terms({ dueDate: NOW + 3_600n }) }) })],
+      [
+        deal({
+          role: "borrower",
+          loan: loan({ state: "Active", terms: terms({ dueDate: NOW + 3_600n }) }),
+        }),
+      ],
       BORROWER,
       CLOCK,
     );
@@ -300,10 +345,15 @@ describe("attentionItems: borrower rules", () => {
 
   it("shows grace remaining when overdue and inside grace", () => {
     const items = attentionItems(
-      [deal({ role: "borrower", loan: loan({
-        state: "Active",
-        terms: terms({ dueDate: NOW - 3_600n, graceSeconds: 7_200n }),
-      }) })],
+      [
+        deal({
+          role: "borrower",
+          loan: loan({
+            state: "Active",
+            terms: terms({ dueDate: NOW - 3_600n, graceSeconds: 7_200n }),
+          }),
+        }),
+      ],
       BORROWER,
       CLOCK,
     );
@@ -325,17 +375,31 @@ describe("attentionItems: borrower rules", () => {
       BORROWER,
       CLOCK,
     );
-    expect(items.map((entry) => entry.title)).toContain("Funding deadline passed: cancel or expire");
+    expect(items.map((entry) => entry.title)).toContain(
+      "Funding deadline passed: cancel or expire",
+    );
   });
 });
 
 describe("attentionItems: lender rules", () => {
   it("asks for a review of a received request", () => {
     const items = attentionItems(
-      [deal({ loan: null, onChain: false, role: "lender", negotiation: {
-        requestId: "req-1", direction: "received", borrowerW: "qor1b", lenderW: "qor1l",
-        offer: null, receivedAt: "2026-11-30T00:00:00Z", verified: false,
-      } })],
+      [
+        deal({
+          loan: null,
+          onChain: false,
+          role: "lender",
+          negotiation: {
+            requestId: "req-1",
+            direction: "received",
+            borrowerW: "qor1b",
+            lenderW: "qor1l",
+            offer: null,
+            receivedAt: "2026-11-30T00:00:00Z",
+            verified: false,
+          },
+        }),
+      ],
       LENDER,
       CLOCK,
     );
@@ -344,12 +408,26 @@ describe("attentionItems: lender rules", () => {
 
   it("asks to confirm when the borrower has confirmed a sent offer", () => {
     const items = attentionItems(
-      [deal({ onChain: false, loan: null, role: "lender", confirmations: {
-        borrower: "verified", lender: "missing",
-      }, negotiation: {
-        requestId: "req-1", direction: "sent", borrowerW: "qor1b", lenderW: "qor1l",
-        offer: offer({ terms: terms() }), receivedAt: "2026-11-30T00:00:00Z", verified: true,
-      } })],
+      [
+        deal({
+          onChain: false,
+          loan: null,
+          role: "lender",
+          confirmations: {
+            borrower: "verified",
+            lender: "missing",
+          },
+          negotiation: {
+            requestId: "req-1",
+            direction: "sent",
+            borrowerW: "qor1b",
+            lenderW: "qor1l",
+            offer: offer({ terms: terms() }),
+            receivedAt: "2026-11-30T00:00:00Z",
+            verified: true,
+          },
+        }),
+      ],
       LENDER,
       CLOCK,
     );
@@ -376,10 +454,15 @@ describe("attentionItems: lender rules", () => {
 
   it("offers a refund after the claim deadline", () => {
     const items = attentionItems(
-      [deal({ role: "lender", loan: loan({
-        state: "Funded",
-        terms: terms({ claimDeadline: NOW - 1n }),
-      }) })],
+      [
+        deal({
+          role: "lender",
+          loan: loan({
+            state: "Funded",
+            terms: terms({ claimDeadline: NOW - 1n }),
+          }),
+        }),
+      ],
       LENDER,
       CLOCK,
     );
@@ -399,10 +482,15 @@ describe("attentionItems: lender rules", () => {
 
   it("offers mark-default only past due plus grace", () => {
     const items = attentionItems(
-      [deal({ role: "lender", loan: loan({
-        state: "Active",
-        terms: terms({ dueDate: NOW - 10_000n, graceSeconds: 1n }),
-      }) })],
+      [
+        deal({
+          role: "lender",
+          loan: loan({
+            state: "Active",
+            terms: terms({ dueDate: NOW - 10_000n, graceSeconds: 1n }),
+          }),
+        }),
+      ],
       LENDER,
       CLOCK,
     );
@@ -414,11 +502,24 @@ describe("attentionItems: ordering and unknowns", () => {
   it("sorts by the earliest deadline, then severity", () => {
     const items = attentionItems(
       [
-        deal({ id: `0x${"01".repeat(32)}`, loanId: `0x${"01".repeat(32)}`, role: "lender",
-          loan: loan({ loanId: `0x${"01".repeat(32)}`, state: "Funded" }), termsMatch: "unknown" }),
-        deal({ id: `0x${"02".repeat(32)}`, loanId: `0x${"02".repeat(32)}`, role: "lender",
-          termsMatch: true, loan: loan({ loanId: `0x${"02".repeat(32)}`, state: "Proposed",
-            terms: terms({ fundingDeadline: NOW + 3_600n }) }) }),
+        deal({
+          id: `0x${"01".repeat(32)}`,
+          loanId: `0x${"01".repeat(32)}`,
+          role: "lender",
+          loan: loan({ loanId: `0x${"01".repeat(32)}`, state: "Funded" }),
+          termsMatch: "unknown",
+        }),
+        deal({
+          id: `0x${"02".repeat(32)}`,
+          loanId: `0x${"02".repeat(32)}`,
+          role: "lender",
+          termsMatch: true,
+          loan: loan({
+            loanId: `0x${"02".repeat(32)}`,
+            state: "Proposed",
+            terms: terms({ fundingDeadline: NOW + 3_600n }),
+          }),
+        }),
       ],
       LENDER,
       CLOCK,
@@ -445,12 +546,28 @@ describe("attentionItems: ordering and unknowns", () => {
 });
 
 describe("kpis", () => {
-  const a = loan({ loanId: `0x${"10".repeat(32)}`, state: "Active", token: TOKEN_A,
-    terms: terms({ token: TOKEN_A.address, dueDate: NOW + 100n }), repaid: 50_000n,
-    outstanding: 1_050_000n, principal: 1_000_000n, interest: 100_000n, totalDue: 1_100_000n });
-  const b = loan({ loanId: `0x${"11".repeat(32)}`, state: "Active", token: TOKEN_B,
-    terms: terms({ token: TOKEN_B.address, dueDate: NOW + 200n }), repaid: 0n,
-    outstanding: 2_200_000n, principal: 2_000_000n, interest: 200_000n, totalDue: 2_200_000n });
+  const a = loan({
+    loanId: `0x${"10".repeat(32)}`,
+    state: "Active",
+    token: TOKEN_A,
+    terms: terms({ token: TOKEN_A.address, dueDate: NOW + 100n }),
+    repaid: 50_000n,
+    outstanding: 1_050_000n,
+    principal: 1_000_000n,
+    interest: 100_000n,
+    totalDue: 1_100_000n,
+  });
+  const b = loan({
+    loanId: `0x${"11".repeat(32)}`,
+    state: "Active",
+    token: TOKEN_B,
+    terms: terms({ token: TOKEN_B.address, dueDate: NOW + 200n }),
+    repaid: 0n,
+    outstanding: 2_200_000n,
+    principal: 2_000_000n,
+    interest: 200_000n,
+    totalDue: 2_200_000n,
+  });
 
   it("keeps borrowing amounts separate per token", () => {
     const result = kpis(
@@ -487,7 +604,15 @@ describe("kpis", () => {
 describe("loan states", () => {
   it("accepts every contract state", () => {
     const states: LoanState[] = [
-      "None", "Proposed", "Funded", "Active", "Defaulted", "Repaid", "Cancelled", "Expired", "Refunded",
+      "None",
+      "Proposed",
+      "Funded",
+      "Active",
+      "Defaulted",
+      "Repaid",
+      "Cancelled",
+      "Expired",
+      "Refunded",
     ];
     for (const state of states) {
       expect(chipFor(deal({ loan: loan({ state }) }), CLOCK).label).toBeTruthy();

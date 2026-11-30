@@ -23,7 +23,9 @@ export interface UseDealsArgs {
   readonly me: string | null;
   readonly walletW: string | null;
   readonly deployment: DeploymentConfig;
-  readonly provider: { request(args: { method: string; params: unknown[] }): Promise<unknown> } | null;
+  readonly provider: {
+    request(args: { method: string; params: unknown[] }): Promise<unknown>;
+  } | null;
   readonly relay: RelaySource | null;
   readonly intervalMs?: number;
 }
@@ -53,8 +55,7 @@ export function useDeals(args: UseDealsArgs): DealsState {
     inFlight.current = true;
     setLoading(true);
     try {
-      const request: RpcRequest = (method, params) =>
-        current.provider!.request({ method, params });
+      const request: RpcRequest = (method, params) => current.provider!.request({ method, params });
       const result = await loadDeals({
         me: current.me,
         walletW: current.walletW,

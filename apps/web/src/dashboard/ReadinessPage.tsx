@@ -30,8 +30,8 @@ export function ReadinessPage({ deployment, state }: ReadinessPageProps) {
               <td>
                 {deployment.deploymentBlock === null ? (
                   <span className="unknown-inline">
-                    Unknown: deployment.json has no deploymentBlock, so discovery will not scan
-                    from block zero.
+                    Unknown: deployment.json has no deploymentBlock, so discovery will not scan from
+                    block zero.
                   </span>
                 ) : (
                   deployment.deploymentBlock

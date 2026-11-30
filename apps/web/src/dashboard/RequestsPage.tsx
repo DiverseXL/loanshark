@@ -21,17 +21,14 @@ interface RequestsPageProps {
   readonly onRequestSent: (request: RequestPayload) => void;
 }
 
-const short = (value: string): string => (value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`);
+const short = (value: string): string =>
+  value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
 
 function NegotiationRow({ deal }: { readonly deal: Deal }) {
   const negotiation = deal.negotiation;
   const offer = negotiation?.offer ?? null;
   const state =
-    offer === null
-      ? "Request only"
-      : offer.verified
-        ? "Offer verified"
-        : "Offer not opened";
+    offer === null ? "Request only" : offer.verified ? "Offer verified" : "Offer not opened";
   return (
     <li className="request-row">
       <div>
@@ -68,10 +65,18 @@ export function RequestsPage({
   return (
     <div className="requests-page">
       <div className="row">
-        <button type="button" className="button primary" onClick={() => setPanel(panel === "new" ? "none" : "new")}>
+        <button
+          type="button"
+          className="button primary"
+          onClick={() => setPanel(panel === "new" ? "none" : "new")}
+        >
           New request
         </button>
-        <button type="button" className="button" onClick={() => setPanel(panel === "inbox" ? "none" : "inbox")}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => setPanel(panel === "inbox" ? "none" : "inbox")}
+        >
           Borrower / lender forms
         </button>
       </div>
@@ -122,7 +127,9 @@ export function RequestsPage({
       )}
 
       {state.data === null ? (
-        <p className="reading">{state.loading ? "Reading the relay..." : "Nothing has been read yet."}</p>
+        <p className="reading">
+          {state.loading ? "Reading the relay..." : "Nothing has been read yet."}
+        </p>
       ) : (
         <>
           {state.refreshError !== null && (

@@ -38,8 +38,7 @@ function unknownDeal(loanId: string, reason: string): Deal {
 
 export async function loadDeals(input: LoadDealsInput): Promise<LoadDealsResult> {
   const { me, config, deps } = input;
-  const walletW =
-    input.walletW ?? (me !== null && me.startsWith("qor1") ? me : null);
+  const walletW = input.walletW ?? (me !== null && me.startsWith("qor1") ? me : null);
 
   // Relay first: a negotiation is useful even when the chain cannot be read.
   let relayItems: RelayItem[] = [];

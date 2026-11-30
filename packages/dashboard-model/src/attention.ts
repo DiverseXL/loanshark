@@ -312,7 +312,11 @@ function lenderItems(deal: Deal, clock: Clock): AttentionItem[] {
   return items;
 }
 
-function unknownItem(deal: Deal, role: "borrower" | "lender", reason: string): AttentionItem {
+function unknownItem(
+  deal: Deal,
+  role: "borrower" | "lender" | "unknown",
+  reason: string,
+): AttentionItem {
   return {
     id: `${deal.id}:unknown:${role}`,
     dealId: deal.id,
@@ -337,11 +341,11 @@ export function attentionItems(
   if (normalizedAddress(me) === null) return [];
   const items: AttentionItem[] = [];
   for (const deal of deals) {
-    if (deal.role === "neither") continue;
     if (deal.unknownReason !== null) {
-      items.push(unknownItem(deal, deal.role, deal.unknownReason));
+      items.push(unknownItem(deal, "unknown", deal.unknownReason));
       continue;
     }
+    if (deal.role === "neither") continue;
     if (deal.role === "borrower") items.push(...borrowerItems(deal, now));
     if (deal.role === "lender") items.push(...lenderItems(deal, now));
   }
