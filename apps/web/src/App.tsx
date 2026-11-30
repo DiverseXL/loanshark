@@ -103,10 +103,10 @@ type SignState =
   | { readonly status: "running" }
   | { readonly status: "failed"; readonly code: string; readonly message: string }
   | {
-    readonly status: "done";
-    readonly report: SignatureReport;
-    readonly rawSignature: unknown;
-  };
+      readonly status: "done";
+      readonly report: SignatureReport;
+      readonly rawSignature: unknown;
+    };
 
 const keysOf = (value: object | null | undefined): string[] => {
   if (value === null || value === undefined) return [];
@@ -308,20 +308,26 @@ export function App() {
         rows.push({
           label: "QOR (EVM lane)",
           value:
-            value === null
-              ? null
-              : `${(Number(value) / 1e18).toFixed(4).replace(/\.0+$/, "")}`,
+            value === null ? null : `${(Number(value) / 1e18).toFixed(4).replace(/\.0+$/, "")}`,
         });
       } catch {
         rows.push({ label: "QOR (EVM lane)", value: null });
       }
       for (const token of deployment.tokens) {
         try {
-          const data = encodeFunctionData({ abi: erc20, functionName: "balanceOf", args: [evmAccount as `0x${string}`] });
+          const data = encodeFunctionData({
+            abi: erc20,
+            functionName: "balanceOf",
+            args: [evmAccount as `0x${string}`],
+          });
           const raw = await request("eth_call", [{ to: token.address, data }, "latest"]);
           const amount =
             typeof raw === "string"
-              ? decodeFunctionResult({ abi: erc20, functionName: "balanceOf", data: raw as `0x${string}` })
+              ? decodeFunctionResult({
+                  abi: erc20,
+                  functionName: "balanceOf",
+                  data: raw as `0x${string}`,
+                })
               : null;
           rows.push({
             label: token.label,
@@ -329,7 +335,9 @@ export function App() {
             value:
               amount === null
                 ? null
-                : (Number(amount) / 10 ** token.decimals).toFixed(token.decimals).replace(/\.?0+$/, ""),
+                : (Number(amount) / 10 ** token.decimals)
+                    .toFixed(token.decimals)
+                    .replace(/\.?0+$/, ""),
           });
         } catch {
           rows.push({ label: token.label, address: token.address, value: null });
@@ -431,11 +439,11 @@ export function App() {
     detection === null
       ? null
       : {
-        announced: detection.evm.map((entry) => summariseProvider(entry)),
-        qorexEvm: detection.qorexEvm === null ? null : summariseProvider(detection.qorexEvm),
-        qorexNativeMembers: keysOf(detection.qorexNative),
-        notes: detection.notes,
-      };
+          announced: detection.evm.map((entry) => summariseProvider(entry)),
+          qorexEvm: detection.qorexEvm === null ? null : summariseProvider(detection.qorexEvm),
+          qorexNativeMembers: keysOf(detection.qorexNative),
+          notes: detection.notes,
+        };
 
   const panel2Raw = {
     reading,
@@ -487,23 +495,23 @@ export function App() {
   const negotiationDeps: NegotiationDeps | null =
     identity !== null && connection !== null && nativeProvider !== null && evmAccount !== null
       ? {
-        relay: relayClient,
-        identity,
-        accountClient: createRestAccountReader(),
-        registry: createRegistryReader(),
-        nativeChainId: NATIVE_CHAIN_ID,
-        localW: connection.address,
-        localWEvm: localEvm as `0x${string}`,
-        walletSigner: new QorexMessageSigner({
-          native: nativeProvider,
-          address: connection.address,
+          relay: relayClient,
+          identity,
+          accountClient: createRestAccountReader(),
+          registry: createRegistryReader(),
           nativeChainId: NATIVE_CHAIN_ID,
-          guard: guardNow,
-          accountIdentity: identityNow,
-          authorize: async () => true,
-        }),
-        now: () => Math.floor(Date.now() / 1000),
-      }
+          localW: connection.address,
+          localWEvm: localEvm as `0x${string}`,
+          walletSigner: new QorexMessageSigner({
+            native: nativeProvider,
+            address: connection.address,
+            nativeChainId: NATIVE_CHAIN_ID,
+            guard: guardNow,
+            accountIdentity: identityNow,
+            authorize: async () => true,
+          }),
+          now: () => Math.floor(Date.now() / 1000),
+        }
       : null;
 
   const navKey = activeNav(route);
@@ -536,9 +544,9 @@ export function App() {
     dealsState.data === null
       ? null
       : attentionItems(dealsState.data.deals, address, {
-        chainNow: dealsState.data.chainNow,
-        localNow: Math.floor(Date.now() / 1000),
-      }).length;
+          chainNow: dealsState.data.chainNow,
+          localNow: Math.floor(Date.now() / 1000),
+        }).length;
 
   if (route.name === "landing" || route.name === "privacy") {
     return (
@@ -617,12 +625,7 @@ export function App() {
         )}
 
         {route.name === "overview" && (
-          <Overview
-            state={dealsState}
-            me={address}
-            deployment={deployment}
-            setup={setupProgress}
-          />
+          <Overview state={dealsState} me={address} deployment={deployment} setup={setupProgress} />
         )}
 
         {route.name === "requests" && (
@@ -637,9 +640,7 @@ export function App() {
           />
         )}
 
-        {route.name === "readiness" && (
-          <ReadinessPage deployment={deployment} state={dealsState} />
-        )}
+        {route.name === "readiness" && <ReadinessPage deployment={deployment} state={dealsState} />}
 
         {route.name === "diagnostics" && (
           <>
@@ -656,8 +657,8 @@ export function App() {
                 <>
                   <p>
                     QoreX native provider:{" "}
-                    <strong>{detection.qorexNative === null ? "not found" : "found"}</strong>.
-                    QoreX EVM provider:{" "}
+                    <strong>{detection.qorexNative === null ? "not found" : "found"}</strong>. QoreX
+                    EVM provider:{" "}
                     <strong>{detection.qorexEvm === null ? "not found" : "found"}</strong>.
                   </p>
                   <table>
@@ -671,9 +672,7 @@ export function App() {
                     <tbody>
                       {detection.evm.length === 0 ? (
                         <tr>
-                          <td colSpan={3}>
-                            No provider announced itself in the discovery window.
-                          </td>
+                          <td colSpan={3}>No provider announced itself in the discovery window.</td>
                         </tr>
                       ) : (
                         detection.evm.map((entry) => (
@@ -682,18 +681,16 @@ export function App() {
                             <td>
                               <code>{entry.info.rdns}</code>
                             </td>
-                            <td>
-                              {entry.provider.isQoreX === true ? "true" : "false or absent"}
-                            </td>
+                            <td>{entry.provider.isQoreX === true ? "true" : "false or absent"}</td>
                           </tr>
                         ))
                       )}
                     </tbody>
                   </table>
                   <p className="muted">
-                    Discovery listens before it dispatches <code>eip6963:requestProvider</code>.
-                    An rdns is self-attested; the full list is shown rather than silently trusting
-                    one entry.
+                    Discovery listens before it dispatches <code>eip6963:requestProvider</code>. An
+                    rdns is self-attested; the full list is shown rather than silently trusting one
+                    entry.
                   </p>
                   {detection.notes.length > 0 && (
                     <ul className="result-list">
@@ -760,9 +757,9 @@ export function App() {
               )}
               {guard?.status === "unavailable" && <p className="notice">{guard.message}</p>}
               <p className="muted">
-                ASSUMPTION: the source and the runtime record expose no native chain-id getter, so
-                a resolved <code>enable(qorechain-diana)</code> is treated as the native-chain
-                signal. A failure there is a distinct wrong-chain state, not a generic error.
+                ASSUMPTION: the source and the runtime record expose no native chain-id getter, so a
+                resolved <code>enable(qorechain-diana)</code> is treated as the native-chain signal.
+                A failure there is a distinct wrong-chain state, not a generic error.
               </p>
             </Panel>
 
@@ -848,9 +845,9 @@ export function App() {
                   )}
                   <p className="muted">
                     The guard decodes the active native account&apos;s bech32 payload and requires
-                    it to equal <code>eth_accounts[0]</code>. A coin-118 account has no EVM
-                    identity under QoreX, and QoreX reports the same EVM account whichever account
-                    is active, so a mismatch blocks every signing and sending action (ADR-0009).
+                    it to equal <code>eth_accounts[0]</code>. A coin-118 account has no EVM identity
+                    under QoreX, and QoreX reports the same EVM account whichever account is active,
+                    so a mismatch blocks every signing and sending action (ADR-0009).
                   </p>
                 </>
               )}
@@ -1023,8 +1020,8 @@ export function App() {
                   <h3>Four negative controls, computed locally on the returned object</h3>
                   <p className="muted">
                     These call no wallet. Control 4 relabels the fetched on-chain record with the
-                    synthetic control address so the verifier reaches the key/address check; no
-                    key is invented for that address. Expected: every control is refused.
+                    synthetic control address so the verifier reaches the key/address check; no key
+                    is invented for that address. Expected: every control is refused.
                   </p>
                   <table>
                     <thead>
@@ -1040,9 +1037,7 @@ export function App() {
                           <td>{control.label}</td>
                           <td>{control.expectedReason}</td>
                           <td>
-                            <span
-                              className={control.result.verified ? "badge bad" : "badge good"}
-                            >
+                            <span className={control.result.verified ? "badge bad" : "badge good"}>
                               {control.result.verified ? "UNEXPECTEDLY VERIFIED" : "REJECTED"}
                             </span>
                             {!control.result.verified && (
@@ -1124,9 +1119,9 @@ export function App() {
                 <strong>TESTNET DEPLOYMENT WARNING.</strong> The panel behind this warning can ask
                 your wallet to send real transactions on QoreChain Diana. The assistant sends
                 nothing and signs nothing. Every send happens only inside a click handler for a
-                button labelled with exactly what it does, after the chain guard passes. Test
-                tokens only; no monetary value. If the lane check is rejected, stop and read the
-                exact error before doing anything else.
+                button labelled with exactly what it does, after the chain guard passes. Test tokens
+                only; no monetary value. If the lane check is rejected, stop and read the exact
+                error before doing anything else.
               </div>
               {!showDeployPanel ? (
                 <div className="row">
@@ -1136,8 +1131,8 @@ export function App() {
                 </div>
               ) : deployProvider === null ? (
                 <p className="notice bad-notice">
-                  No QoreX EVM provider was found over EIP-6963, so the deployment panel cannot
-                  run. No transaction was sent.
+                  No QoreX EVM provider was found over EIP-6963, so the deployment panel cannot run.
+                  No transaction was sent.
                 </p>
               ) : (
                 <DeployPanel provider={deployProvider} guard={guardNow} identity={identityNow} />

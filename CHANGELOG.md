@@ -4,6 +4,25 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 14: one shell, automatic loan discovery and the attention queue
+
+Added:
+
+- `docs/evidence/phase-14-audit.md` and `docs/adr/0022-unified-dashboard.md`: one shell, a Deal model, discovery without server state, no persistence, honest refresh, approximate time, per-token money and the privacy cost of reading the relay.
+- `GET /v1/outbox/:walletAddress` and `GET /v1/health` in `apps/api`, with `RelayClient.getOutbox`.
+- `packages/dashboard-model`: `deriveRole`, `chipFor`, `countdown`, `mergeDeals`, `attentionItems` and per-token `kpis`, all pure with a fixed clock, with 33 tests.
+- `packages/loan-discovery`: `discoverLoans` (indexed `LoanProposed` logs from the recorded deployment block, downward range probe, chunked reads), `fetchActivity`, and `loadDeals`; 13 MOCK-RPC tests and 6 REAL in-process Hardhat tests.
+- `apps/web/src/shell/AppShell.tsx`: one navy and teal shell with a sidebar, a menu button below 860px, a wallet block, a refresh with a last-updated time and a stale marker. Setup, Diagnostics and Readiness now stay inside it; the legacy top bar and the cream loan palette are removed.
+- `apps/web/src/dashboard`: Overview (attention queue, per-token borrower and lender summaries, setup progress, activity and a loans table), Requests (received and sent negotiations with the existing forms) and Readiness (read-only).
+- `deployment.json` gains `deploymentBlock`; the config writer records it from the settlement receipt.
+- The privacy footprint gains a `read-relay` row; the deployment config test count and the docs counts are updated.
+- The web entry budget moves from 600 KiB to 680 KiB, recorded in ADR-0022; the dashboard pages are async chunks.
+
+Not verified:
+
+- No transaction, no signature and no browser run. Discovery was tested on the in-process Hardhat network; the live display is PENDING in `docs/evidence/phase-14-owner-checklist.md`.
+- The new negotiation-aware loan detail, the Loans page tabs and filters, and the offer and confirmation attention wiring are NOT BUILT. Evidence and measured counts are in `docs/evidence/phase-14-result.md`.
+
 ### Step 12b: plain-language privacy summary and the full-table route
 
 Changed:
