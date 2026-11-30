@@ -224,6 +224,24 @@ export class RelayClient {
     return { ok: true, value: res.value.items };
   }
 
+  /**
+   * Fetches metadata of envelopes the given wallet sent. The relay returns no
+   * ciphertext here and verifies nothing; the items are leads only, and an
+   * envelope is fetched and verified by id before its content is used.
+   */
+  async getOutbox(walletAddress: string): Promise<RelayResult<InboxItem[]>> {
+    const res = await this.requestJson<{ items: InboxItem[] }>(`/v1/outbox/${walletAddress}`);
+    if (!res.ok) return res;
+    if (!Array.isArray(res.value.items)) {
+      return {
+        ok: false,
+        refusal: "malformed-response",
+        message: "the outbox response carries no items array",
+      };
+    }
+    return { ok: true, value: res.value.items };
+  }
+
   /** Posts a public recipient card to the relay. */
   async postCard(input: CardRecordInput): Promise<RelayResult<StoredCardRecord>> {
     const res = await this.requestJson<{ card: StoredCardRecord }>("/v1/cards", {

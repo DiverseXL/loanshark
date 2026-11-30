@@ -357,6 +357,26 @@ export class RelayServer {
       return;
     }
 
+    // 3b. GET /v1/outbox/:walletAddress
+    // Metadata of envelopes this wallet sent. Same shape and rules as the inbox;
+    // no ciphertext is returned (ADR-0022).
+    if (method === "GET" && pathname.startsWith("/v1/outbox/")) {
+      const walletAddress = pathname.slice("/v1/outbox/".length);
+      if (!QOR1_ADDRESS_PATTERN.test(walletAddress)) {
+        this.sendError(res, 400, "bad-request", "invalid wallet address");
+        return;
+      }
+      const items = this.storage.getOutbox(walletAddress);
+      this.sendJson(res, 200, { items });
+      return;
+    }
+
+    // 3c. GET /v1/health
+    if (method === "GET" && pathname === "/v1/health") {
+      this.sendJson(res, 200, { ok: true });
+      return;
+    }
+
     // 4. POST /v1/cards
     if (method === "POST" && pathname === "/v1/cards") {
       const body = await this.readBodyJson(req, res);

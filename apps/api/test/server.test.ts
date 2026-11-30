@@ -273,6 +273,73 @@ describe("apps/api relay server", () => {
     expect((emptyInbox.json as { items: unknown[] }).items).toHaveLength(0);
   });
 
+  it("GET /v1/outbox/:walletAddress returns only the metadata this wallet sent", async () => {
+    const sent: EnvelopeRecordInput = {
+      kind: "offer",
+      loanRef: "loan-outbox-1",
+      senderW: VALID_RECIPIENT_W,
+      recipientW: VALID_SENDER_W,
+      ciphertext: "b3V0Ym94LWNpcGhlcnRleHQ=",
+      signature: { s: 1 },
+      aad: { a: 1 },
+      createdAt: "2026-11-19T09:00:00Z",
+    };
+    const received: EnvelopeRecordInput = {
+      kind: "request",
+      loanRef: "loan-outbox-2",
+      senderW: VALID_SENDER_W,
+      recipientW: VALID_RECIPIENT_W,
+      ciphertext: "aW5ib3gtY2lwaGVydGV4dA==",
+      signature: { s: 2 },
+      aad: { a: 2 },
+      createdAt: "2026-11-19T10:00:00Z",
+    };
+    await request("/v1/envelopes", {
+      method: "POST",
+      headers: { "X-Loanshark-Action": "1" },
+      body: sent,
+    });
+    await request("/v1/envelopes", {
+      method: "POST",
+      headers: { "X-Loanshark-Action": "1" },
+      body: received,
+    });
+
+    const outboxRes = await request(`/v1/outbox/${VALID_RECIPIENT_W}`);
+    expect(outboxRes.status).toBe(200);
+    const outbox = outboxRes.json as {
+      items: Array<{ loanRef: string; senderW: string; ciphertext?: unknown }>;
+    };
+    // Positive: exactly the one envelope this wallet sent.
+    expect(outbox.items).toHaveLength(1);
+    expect(outbox.items[0]?.loanRef).toBe("loan-outbox-1");
+    expect(outbox.items[0]?.senderW).toBe(VALID_RECIPIENT_W);
+    // Metadata only: no ciphertext field is exposed.
+    expect(outbox.items[0]?.ciphertext).toBeUndefined();
+
+    // A stranger's outbox is empty, not another wallet's.
+    const stranger = await request("/v1/outbox/qor1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");
+    expect(stranger.status).toBe(200);
+    expect((stranger.json as { items: unknown[] }).items).toHaveLength(0);
+
+    // Malformed address refused with the same rule as the inbox.
+    const malformed = await request("/v1/outbox/not-an-address");
+    expect(malformed.status).toBe(400);
+
+    // Immutability untouched: the outbox does not alter the envelope id.
+    const getRes = await request(`/v1/inbox/${VALID_SENDER_W}`);
+    expect(getRes.status).toBe(200);
+    const inbox = getRes.json as { items: Array<{ id: string }> };
+    expect(inbox.items).toHaveLength(1);
+    expect(inbox.items[0]?.id).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("GET /v1/health returns only ok", async () => {
+    const health = await request("/v1/health");
+    expect(health.status).toBe(200);
+    expect(health.json).toEqual({ ok: true });
+  });
+
   it("POST /v1/cards and GET /v1/cards/:sealAddress round-trip", async () => {
     const cardInput = {
       sealAddress: VALID_SEAL_E,

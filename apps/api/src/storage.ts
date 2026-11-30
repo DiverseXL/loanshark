@@ -28,6 +28,7 @@ export interface RelayStorage {
   insertEnvelope(input: EnvelopeRecordInput): StoredEnvelopeRecord;
   getEnvelope(id: string): StoredEnvelopeRecord | undefined;
   getInbox(walletAddress: string): InboxItem[];
+  getOutbox(walletAddress: string): InboxItem[];
   putCard(input: CardRecordInput): StoredCardRecord;
   getCard(sealAddress: string): StoredCardRecord | undefined;
   putBinding(input: BindingRecordInput): StoredBindingRecord;
@@ -101,6 +102,25 @@ export class MemoryRelayStorage implements RelayStorage {
     const items: InboxItem[] = [];
     for (const record of this.envelopes.values()) {
       if (record.recipientW === walletAddress) {
+        items.push({
+          id: record.id,
+          kind: record.kind,
+          loanRef: record.loanRef,
+          senderW: record.senderW,
+          recipientW: record.recipientW,
+          createdAt: record.createdAt,
+        });
+      }
+    }
+    // Sort descending by creation date (newest first)
+    items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+    return items;
+  }
+
+  getOutbox(walletAddress: string): InboxItem[] {
+    const items: InboxItem[] = [];
+    for (const record of this.envelopes.values()) {
+      if (record.senderW === walletAddress) {
         items.push({
           id: record.id,
           kind: record.kind,
