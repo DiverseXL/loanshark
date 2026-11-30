@@ -1,0 +1,26 @@
+{
+  "name": "@loanshark/loan-discovery",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Log-based loan discovery for a connected wallet, with injected RPC and relay clients (ADR-0022).",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@loanshark/dashboard-model": "workspace:*",
+    "@loanshark/loan-controller": "workspace:*",
+    "viem": "2.57.11"
+  },
+  "devDependencies": {}
+}

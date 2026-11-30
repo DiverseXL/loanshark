@@ -326,9 +326,15 @@ importers:
       '@loanshark/agreement':
         specifier: workspace:*
         version: link:../agreement
+      '@loanshark/dashboard-model':
+        specifier: workspace:*
+        version: link:../dashboard-model
       '@loanshark/loan-controller':
         specifier: workspace:*
         version: link:../loan-controller
+      '@loanshark/loan-discovery':
+        specifier: workspace:*
+        version: link:../loan-discovery
       '@loanshark/preflight':
         specifier: workspace:*
         version: link:../preflight
@@ -381,6 +387,18 @@ importers:
       vitest:
         specifier: 5.1.0
         version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@26.6.6)(lightningcss@1.33.0)(tsx@4.23.15))
+
+  packages/loan-discovery:
+    dependencies:
+      '@loanshark/dashboard-model':
+        specifier: workspace:*
+        version: link:../dashboard-model
+      '@loanshark/loan-controller':
+        specifier: workspace:*
+        version: link:../loan-controller
+      viem:
+        specifier: 2.57.11
+        version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
 
   packages/negotiation:
     dependencies:

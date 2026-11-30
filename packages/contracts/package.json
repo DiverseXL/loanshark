@@ -15,7 +15,9 @@
   },
   "devDependencies": {
     "@loanshark/agreement": "workspace:*",
+    "@loanshark/dashboard-model": "workspace:*",
     "@loanshark/loan-controller": "workspace:*",
+    "@loanshark/loan-discovery": "workspace:*",
     "@loanshark/preflight": "workspace:*",
     "@scure/base": "2.4.0",
     "@nomicfoundation/hardhat-network-helpers": "3.0.12",
