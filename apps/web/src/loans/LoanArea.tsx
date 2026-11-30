@@ -23,14 +23,25 @@ import {
 import type { RequestPayload } from "@loanshark/negotiation";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits } from "viem";
-import { fetchConfirmations, type NegotiationDeps } from "../negotiation/session.js";
+import {
+  fetchConfirmations,
+  type NegotiationDeps,
+} from "../negotiation/session.js";
 import { BorrowerArea } from "../negotiation/BorrowerArea.js";
 import { LenderArea } from "../negotiation/LenderArea.js";
-import type { DeploymentConfig, DeploymentToken } from "../negotiation/deployment.js";
+import type {
+  DeploymentConfig,
+  DeploymentToken,
+} from "../negotiation/deployment.js";
 import { PrivacyNotice } from "../negotiation/PrivacyNotice.js";
 import { loanHref } from "../router.js";
 import type { Eip1193Provider } from "../wallet/types.js";
-import { appendTransaction, type BookLoan, type TermsAgreedInput, upsertLoan } from "./book.js";
+import {
+  appendTransaction,
+  type BookLoan,
+  type TermsAgreedInput,
+  upsertLoan,
+} from "./book.js";
 import { EXPLORER_HOME, deepLinkFor } from "./explorer.js";
 
 type Role = "borrower" | "lender" | "neither" | "unknown";
@@ -126,10 +137,16 @@ export function statusChip(role: Role, state: string, overdue: boolean): Chip {
   if (state === "UNKNOWN") return { label: "UNKNOWN", className: "chip bad" };
   if (role === "neither") return { label: "Not yours", className: "chip" };
   if (role === "unknown") return { label: "UNKNOWN", className: "chip bad" };
-  if (state === "Repaid" || state === "Cancelled" || state === "Expired" || state === "Refunded") {
+  if (
+    state === "Repaid" ||
+    state === "Cancelled" ||
+    state === "Expired" ||
+    state === "Refunded"
+  ) {
     return { label: "Closed", className: "chip closed" };
   }
-  if (state === "Defaulted" || overdue) return { label: "Overdue", className: "chip bad" };
+  if (state === "Defaulted" || overdue)
+    return { label: "Overdue", className: "chip bad" };
   if (state === "Active") return { label: "Active", className: "chip good" };
   if (state === "Proposed") {
     return role === "lender"
@@ -213,11 +230,16 @@ export function LoanArea(props: LoanAreaProps) {
     if (provider === null || settlement === null) return null;
     const request = (method: string, params: unknown[]): Promise<unknown> =>
       provider.request({ method, params });
-    const verifyConfirmations = async (loanId: `0x${string}`): Promise<ConfirmationEvidence> => {
+    const verifyConfirmations = async (
+      loanId: `0x${string}`,
+    ): Promise<ConfirmationEvidence> => {
       if (deps === null) {
         return {
           loanId: null,
-          borrower: { verified: false, reason: "no relay session is available" },
+          borrower: {
+            verified: false,
+            reason: "no relay session is available",
+          },
           lender: { verified: false, reason: "no relay session is available" },
         };
       }
@@ -228,8 +250,14 @@ export function LoanArea(props: LoanAreaProps) {
       if (!result.ok) {
         return {
           loanId: null,
-          borrower: { verified: false, reason: `${result.state}: ${result.message}` },
-          lender: { verified: false, reason: `${result.state}: ${result.message}` },
+          borrower: {
+            verified: false,
+            reason: `${result.state}: ${result.message}`,
+          },
+          lender: {
+            verified: false,
+            reason: `${result.state}: ${result.message}`,
+          },
         };
       }
       const borrower = result.value.find((entry) => entry.role === "borrower");
@@ -263,12 +291,16 @@ export function LoanArea(props: LoanAreaProps) {
       },
     );
   }, [provider, settlement, deployment.chainId, tokens, deps, walletAddress]);
-  const controller = controllerOverride === undefined ? built : controllerOverride;
+  const controller =
+    controllerOverride === undefined ? built : controllerOverride;
 
   const loanIds = book.map((entry) => entry.loanId).join(",");
   // The effect depends on the list of ids, not on the book object identity, so a
   // new transaction row does not restart the ten-second timer.
-  const loanIdList = useMemo(() => (loanIds.length === 0 ? [] : loanIds.split(",")), [loanIds]);
+  const loanIdList = useMemo(
+    () => (loanIds.length === 0 ? [] : loanIds.split(",")),
+    [loanIds],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -294,7 +326,9 @@ export function LoanArea(props: LoanAreaProps) {
   const selected =
     selectedId === null
       ? null
-      : (book.find((entry) => entry.loanId.toLowerCase() === selectedId.toLowerCase()) ?? null);
+      : (book.find(
+          (entry) => entry.loanId.toLowerCase() === selectedId.toLowerCase(),
+        ) ?? null);
 
   const selectedRead = selected === null ? undefined : reads[selected.loanId];
 
@@ -311,7 +345,8 @@ export function LoanArea(props: LoanAreaProps) {
         if (
           primary !== undefined &&
           read.loan.token !== null &&
-          read.loan.token.address.toLowerCase() === primary.address.toLowerCase()
+          read.loan.token.address.toLowerCase() ===
+            primary.address.toLowerCase()
         ) {
           principal += read.loan.principal;
         }
@@ -335,7 +370,9 @@ export function LoanArea(props: LoanAreaProps) {
   const recent = useMemo(
     () =>
       book
-        .flatMap((loan) => loan.transactions.map((tx) => ({ ...tx, loanId: loan.loanId })))
+        .flatMap((loan) =>
+          loan.transactions.map((tx) => ({ ...tx, loanId: loan.loanId })),
+        )
         .slice(-4)
         .reverse(),
     [book],
@@ -368,7 +405,9 @@ export function LoanArea(props: LoanAreaProps) {
       setNotice("A loan id is 0x followed by 64 hex characters.");
       return;
     }
-    if (!book.some((entry) => entry.loanId.toLowerCase() === value.toLowerCase())) {
+    if (
+      !book.some((entry) => entry.loanId.toLowerCase() === value.toLowerCase())
+    ) {
       onBookChange([
         ...book,
         {
@@ -409,7 +448,8 @@ export function LoanArea(props: LoanAreaProps) {
           hash: tx.hash,
           lifecycle: tx.lifecycle,
           receiptStatus: tx.receiptStatus,
-          blockNumber: tx.blockNumber === null ? null : tx.blockNumber.toString(10),
+          blockNumber:
+            tx.blockNumber === null ? null : tx.blockNumber.toString(10),
         })),
         contractStateAfterEachStep: loan.transactions.map((tx) => ({
           after: tx.action,
@@ -420,7 +460,8 @@ export function LoanArea(props: LoanAreaProps) {
     setExported(
       JSON.stringify(
         payload,
-        (_key, value) => (typeof value === "bigint" ? value.toString(10) : value),
+        (_key, value) =>
+          typeof value === "bigint" ? value.toString(10) : value,
         2,
       ),
     );
@@ -433,7 +474,10 @@ export function LoanArea(props: LoanAreaProps) {
     const reduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    section.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
   };
 
   const copy = async (text: string): Promise<void> => {
@@ -441,279 +485,250 @@ export function LoanArea(props: LoanAreaProps) {
       await navigator.clipboard.writeText(text);
       setNotice("Copied.");
     } catch {
-      setNotice("The browser refused clipboard access; select the text and copy it manually.");
+      setNotice(
+        "The browser refused clipboard access; select the text and copy it manually.",
+      );
     }
   };
 
   return (
-    <div className="dash">
-      <aside className="dash-sidebar" aria-label="Dashboard">
-        <a className="dash-brand" href="#/">
-          loanshark
-        </a>
-        <nav className="dash-nav" aria-label="Dashboard sections">
-          <span className="dash-nav-label">Loans</span>
-          <a href="#/loans" aria-current={selected === null ? "page" : undefined}>
-            Overview
-          </a>
-          <button
-            type="button"
-            className="dash-nav-btn"
-            onClick={scrollToLoans}
-            aria-current={selected !== null ? "page" : undefined}
-          >
-            Your loans
-          </button>
-          <a href="#/setup">Setup</a>
-          <a href="#/diagnostics">Diagnostics</a>
-        </nav>
-        <div className="dash-wallet">
-          <span className="dash-wallet-label">Wallet</span>
-          <p className="dash-wallet-address" title={walletAddress ?? "Not connected"}>
-            {walletAddress === null ? "Not connected" : shortAddress(walletAddress)}
-          </p>
-          <a className="dash-wallet-cta" href="#/setup">
-            {walletAddress === null ? "Connect wallet" : "Manage wallet"}
-          </a>
+    <div className="loan-area">
+      <div className="dash-stats">
+        <div className="dash-stat">
+          <span className="dash-stat-label">Loans tracked</span>
+          <span className="dash-stat-value">{stats.count}</span>
+          <span className="dash-stat-note">in this browser session</span>
         </div>
-      </aside>
-
-      <div className="dash-main">
-        <header className="dash-head">
-          <div className="dash-breadcrumb">Loans / {selected === null ? "Overview" : "Loan"}</div>
-          <div className="dash-head-row">
-            <h1 className="dash-title">
-              {selected === null ? "Overview" : `Loan ${selected.loanId.slice(0, 10)}...`}
-            </h1>
-            <span className={`dash-live${deployment.settlement === null ? " offline" : ""}`}>
-              <span className="dash-live-dot" aria-hidden="true" />
-              {deployment.settlement === null
-                ? "Not deployed"
-                : `Live - Diana ${deployment.chainId}`}
-            </span>
-          </div>
-        </header>
-
-        <div className="dash-notice">
-          <span className="dash-notice-icon" aria-hidden="true">
-            !
+        <div className="dash-stat">
+          <span className="dash-stat-label">Total principal</span>
+          <span className="dash-stat-value">
+            {stats.count === 0
+              ? "None"
+              : `${formatAmount(stats.principal, stats.decimals)} ${stats.label}`}
           </span>
-          <p>
-            <strong>Testnet mode</strong> - this app runs on QoreChain Diana. Every amount is a test
-            token with no monetary value. Request and offer contents are sealed off-chain;
-            settlement is public on-chain.
-          </p>
+          <span className="dash-stat-note">primary token only</span>
         </div>
-
-        <div className="dash-stats">
-          <div className="dash-stat">
-            <span className="dash-stat-label">Loans tracked</span>
-            <span className="dash-stat-value">{stats.count}</span>
-            <span className="dash-stat-note">in this browser session</span>
-          </div>
-          <div className="dash-stat">
-            <span className="dash-stat-label">Total principal</span>
-            <span className="dash-stat-value">
-              {stats.count === 0
-                ? "None"
-                : `${formatAmount(stats.principal, stats.decimals)} ${stats.label}`}
-            </span>
-            <span className="dash-stat-note">primary token only</span>
-          </div>
-          <div className={`dash-stat${stats.active > 0 ? " accent" : ""}`}>
-            <span className="dash-stat-label">Active loans</span>
-            <span className="dash-stat-value">{stats.active}</span>
-            <span className="dash-stat-note">
-              {stats.active > 0 ? "repaying now" : "nothing active"}
-            </span>
-          </div>
-          <div className="dash-stat">
-            <span className="dash-stat-label">Wallet</span>
-            {walletAddress === null ? (
-              <a className="dash-stat-value dash-stat-link" href="#/setup">
-                Connect wallet
-              </a>
-            ) : (
-              <span className="dash-stat-value dash-stat-address">
-                {shortAddress(walletAddress)}
-              </span>
-            )}
-            <span className="dash-stat-note">
-              {walletAddress === null ? "QoreX, coin-60 account" : "native account read"}
-            </span>
-          </div>
+        <div className={`dash-stat${stats.active > 0 ? " accent" : ""}`}>
+          <span className="dash-stat-label">Active loans</span>
+          <span className="dash-stat-value">{stats.active}</span>
+          <span className="dash-stat-note">
+            {stats.active > 0 ? "repaying now" : "nothing active"}
+          </span>
         </div>
+        <div className="dash-stat">
+          <span className="dash-stat-label">Wallet</span>
+          {walletAddress === null ? (
+            <a className="dash-stat-value dash-stat-link" href="#/setup">
+              Connect wallet
+            </a>
+          ) : (
+            <span className="dash-stat-value dash-stat-address">
+              {shortAddress(walletAddress)}
+            </span>
+          )}
+          <span className="dash-stat-note">
+            {walletAddress === null
+              ? "QoreX, coin-60 account"
+              : "native account read"}
+          </span>
+        </div>
+      </div>
 
-        <div className="dash-grid">
-          <section className="dash-card" aria-labelledby="activity-title">
-            <div className="dash-card-head">
-              <h2 id="activity-title">Recent activity</h2>
-              <button type="button" className="dash-card-link" onClick={scrollToLoans}>
-                View all
+      <div className="dash-grid">
+        <section className="dash-card" aria-labelledby="activity-title">
+          <div className="dash-card-head">
+            <h2 id="activity-title">Recent activity</h2>
+            <button
+              type="button"
+              className="dash-card-link"
+              onClick={scrollToLoans}
+            >
+              View all
+            </button>
+          </div>
+          {recent.length === 0 ? (
+            <p className="dash-empty">
+              No activity yet. Create or open a loan to get started.
+            </p>
+          ) : (
+            <ul className="dash-activity">
+              {recent.map((entry) => (
+                <li key={`${entry.loanId}-${entry.id}`}>
+                  <span className="dash-activity-action">{entry.action}</span>
+                  <code>{entry.loanId.slice(0, 10)}...</code>
+                  <span
+                    className={
+                      entry.lifecycle === "Confirmed" ? "chip good" : "chip"
+                    }
+                  >
+                    {entry.lifecycle}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="dash-card" aria-labelledby="started-title">
+          <div className="dash-card-head">
+            <h2 id="started-title">Get started</h2>
+          </div>
+          <ol className="dash-steps">
+            <li>
+              <span>01</span>
+              <a href="#/setup">Set up QoreX and the seal account</a>
+            </li>
+            <li>
+              <span>02</span>
+              <a href="#/setup">Create or accept a sealed offer</a>
+            </li>
+            <li>
+              <span>03</span>
+              <button
+                type="button"
+                className="dash-step-btn"
+                onClick={scrollToLoans}
+              >
+                Track and settle the loan
               </button>
-            </div>
-            {recent.length === 0 ? (
-              <p className="dash-empty">No activity yet. Create or open a loan to get started.</p>
-            ) : (
-              <ul className="dash-activity">
-                {recent.map((entry) => (
-                  <li key={`${entry.loanId}-${entry.id}`}>
-                    <span className="dash-activity-action">{entry.action}</span>
-                    <code>{entry.loanId.slice(0, 10)}...</code>
-                    <span className={entry.lifecycle === "Confirmed" ? "chip good" : "chip"}>
-                      {entry.lifecycle}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="dash-card" aria-labelledby="started-title">
-            <div className="dash-card-head">
-              <h2 id="started-title">Get started</h2>
-            </div>
-            <ol className="dash-steps">
-              <li>
-                <span>01</span>
-                <a href="#/setup">Set up QoreX and the seal account</a>
-              </li>
-              <li>
-                <span>02</span>
-                <a href="#/setup">Create or accept a sealed offer</a>
-              </li>
-              <li>
-                <span>03</span>
-                <button type="button" className="dash-step-btn" onClick={scrollToLoans}>
-                  Track and settle the loan
-                </button>
-              </li>
-            </ol>
-          </section>
-        </div>
-
-        <section className="dash-loans" id="loans-section" aria-labelledby="loans-title">
-          <div className="dash-section-head">
-            <h2 id="loans-title">Your loans</h2>
-            <span className="muted small">{stats.count} tracked</span>
-          </div>
-          <div className="loans-layout">
-            <aside className="loan-list" aria-label="Loans">
-              <div className="row">
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => setRefreshKey((value) => value + 1)}
-                >
-                  Refresh
-                </button>
-                <span className="muted">
-                  {controller === null ? "contracts: not deployed" : "10 s auto-refresh"}
-                </span>
-              </div>
-              <div className="row">
-                <input
-                  aria-label="Loan id"
-                  placeholder="0x loan id"
-                  value={addId}
-                  onChange={(event) => setAddId(event.target.value)}
-                />
-                <button type="button" onClick={addLoanById}>
-                  Add loan
-                </button>
-              </div>
-              {book.length === 0 ? (
-                <p className="muted">
-                  No loan in this session yet. Accept an offer in the borrower view, or add a loan
-                  id to view it read-only.
-                </p>
-              ) : (
-                <ul className="loan-cards">
-                  {book.map((loan) => {
-                    const read = reads[loan.loanId];
-                    const terms = read?.status === "ok" ? read.loan.terms : loan.terms;
-                    const state =
-                      read === undefined
-                        ? "UNKNOWN"
-                        : read.status === "ok"
-                          ? read.loan.state
-                          : "UNKNOWN";
-                    const role = ROLE_OF(walletAddress, terms, state);
-                    const overdue =
-                      read?.status === "ok" &&
-                      read.loan.state === "Active" &&
-                      read.loan.latestBlockTime !== null &&
-                      read.loan.terms !== null &&
-                      read.loan.latestBlockTime >
-                        read.loan.terms.dueDate + read.loan.terms.graceSeconds;
-                    const chip = statusChip(role, state, overdue);
-                    return (
-                      <li key={loan.loanId}>
-                        <a
-                          className={`loan-card${selected?.loanId === loan.loanId ? " selected" : ""}`}
-                          href={loanHref(loan.loanId)}
-                        >
-                          <span className="loan-card-id">{loan.loanId.slice(0, 10)}...</span>
-                          <span className={chip.className}>{chip.label}</span>
-                          <span className="muted small">{role}</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {deployment.settlement === null && (
-                <p className="notice">Contracts: not deployed. Every money action is disabled.</p>
-              )}
-            </aside>
-
-            <section className="loan-main" aria-label="Selected loan">
-              {notice !== null && <p className="notice">{notice}</p>}
-              {selected === null ? (
-                <p className="muted">
-                  Select a loan on the left, or accept an offer to create one.
-                </p>
-              ) : (
-                <LoanView
-                  loan={selected}
-                  read={selectedRead}
-                  walletAddress={walletAddress}
-                  walletEvm={walletEvm}
-                  controller={controller}
-                  deployment={deployment}
-                  busy={busy}
-                  outcome={outcome}
-                  repayText={repayText}
-                  setRepayText={setRepayText}
-                  onAction={runAction}
-                  onCopy={copy}
-                  onExport={exportEvidence}
-                  deps={deps}
-                  tokens={tokens}
-                  sentRequests={sentRequests}
-                  onRequestSent={onRequestSent}
-                  onTermsAgreed={onTermsAgreed}
-                />
-              )}
-              {exported !== null && (
-                <div className="panel">
-                  <h3>Evidence export</h3>
-                  <p className="muted">
-                    Paste this block into <code>docs/evidence/phase-11-owner-run.md</code>. Nothing
-                    here is invented; it reflects this session only.
-                  </p>
-                  <div className="row">
-                    <button type="button" onClick={() => void copy(exported)}>
-                      Copy evidence JSON
-                    </button>
-                  </div>
-                  <pre>{exported}</pre>
-                </div>
-              )}
-            </section>
-          </div>
+            </li>
+          </ol>
         </section>
       </div>
+
+      <section
+        className="dash-loans"
+        id="loans-section"
+        aria-labelledby="loans-title"
+      >
+        <div className="dash-section-head">
+          <h2 id="loans-title">Your loans</h2>
+          <span className="muted small">{stats.count} tracked</span>
+        </div>
+        <div className="loans-layout">
+          <aside className="loan-list" aria-label="Loans">
+            <div className="row">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => setRefreshKey((value) => value + 1)}
+              >
+                Refresh
+              </button>
+              <span className="muted">
+                {controller === null
+                  ? "contracts: not deployed"
+                  : "10 s auto-refresh"}
+              </span>
+            </div>
+            <div className="row">
+              <input
+                aria-label="Loan id"
+                placeholder="0x loan id"
+                value={addId}
+                onChange={(event) => setAddId(event.target.value)}
+              />
+              <button type="button" onClick={addLoanById}>
+                Add loan
+              </button>
+            </div>
+            {book.length === 0 ? (
+              <p className="muted">
+                No loan in this session yet. Accept an offer in the borrower
+                view, or add a loan id to view it read-only.
+              </p>
+            ) : (
+              <ul className="loan-cards">
+                {book.map((loan) => {
+                  const read = reads[loan.loanId];
+                  const terms =
+                    read?.status === "ok" ? read.loan.terms : loan.terms;
+                  const state =
+                    read === undefined
+                      ? "UNKNOWN"
+                      : read.status === "ok"
+                        ? read.loan.state
+                        : "UNKNOWN";
+                  const role = ROLE_OF(walletAddress, terms, state);
+                  const overdue =
+                    read?.status === "ok" &&
+                    read.loan.state === "Active" &&
+                    read.loan.latestBlockTime !== null &&
+                    read.loan.terms !== null &&
+                    read.loan.latestBlockTime >
+                      read.loan.terms.dueDate + read.loan.terms.graceSeconds;
+                  const chip = statusChip(role, state, overdue);
+                  return (
+                    <li key={loan.loanId}>
+                      <a
+                        className={`loan-card${selected?.loanId === loan.loanId ? " selected" : ""}`}
+                        href={loanHref(loan.loanId)}
+                      >
+                        <span className="loan-card-id">
+                          {loan.loanId.slice(0, 10)}...
+                        </span>
+                        <span className={chip.className}>{chip.label}</span>
+                        <span className="muted small">{role}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {deployment.settlement === null && (
+              <p className="notice">
+                Contracts: not deployed. Every money action is disabled.
+              </p>
+            )}
+          </aside>
+
+          <section className="loan-main" aria-label="Selected loan">
+            {notice !== null && <p className="notice">{notice}</p>}
+            {selected === null ? (
+              <p className="muted">
+                Select a loan on the left, or accept an offer to create one.
+              </p>
+            ) : (
+              <LoanView
+                loan={selected}
+                read={selectedRead}
+                walletAddress={walletAddress}
+                walletEvm={walletEvm}
+                controller={controller}
+                deployment={deployment}
+                busy={busy}
+                outcome={outcome}
+                repayText={repayText}
+                setRepayText={setRepayText}
+                onAction={runAction}
+                onCopy={copy}
+                onExport={exportEvidence}
+                deps={deps}
+                tokens={tokens}
+                sentRequests={sentRequests}
+                onRequestSent={onRequestSent}
+                onTermsAgreed={onTermsAgreed}
+              />
+            )}
+            {exported !== null && (
+              <div className="panel">
+                <h3>Evidence export</h3>
+                <p className="muted">
+                  Paste this block into{" "}
+                  <code>docs/evidence/phase-11-owner-run.md</code>. Nothing here
+                  is invented; it reflects this session only.
+                </p>
+                <div className="row">
+                  <button type="button" onClick={() => void copy(exported)}>
+                    Copy evidence JSON
+                  </button>
+                </div>
+                <pre>{exported}</pre>
+              </div>
+            )}
+          </section>
+        </div>
+      </section>
     </div>
   );
 }
@@ -744,17 +759,38 @@ interface LoanViewProps {
 }
 
 function LoanView(props: LoanViewProps) {
-  const { loan, read, walletAddress, controller, deployment, busy, outcome, repayText } = props;
+  const {
+    loan,
+    read,
+    walletAddress,
+    controller,
+    deployment,
+    busy,
+    outcome,
+    repayText,
+  } = props;
   const chainState =
-    read === undefined ? "reading" : read.status === "ok" ? read.loan.state : "UNKNOWN";
+    read === undefined
+      ? "reading"
+      : read.status === "ok"
+        ? read.loan.state
+        : "UNKNOWN";
   // The role can be read from the signed terms in the book before the chain
   // read completes; the contract read wins once it exists.
-  const terms = read?.status === "ok" ? read.loan.terms : ((loan.terms ?? null) as Terms | null);
-  const role = ROLE_OF(walletAddress, terms, chainState === "UNKNOWN" ? "UNKNOWN" : chainState);
+  const terms =
+    read?.status === "ok"
+      ? read.loan.terms
+      : ((loan.terms ?? null) as Terms | null);
+  const role = ROLE_OF(
+    walletAddress,
+    terms,
+    chainState === "UNKNOWN" ? "UNKNOWN" : chainState,
+  );
   const tokenDecimals =
     read?.status === "ok" && read.loan.token !== null
       ? read.loan.token.decimals
-      : (deployment.tokens.find((entry) => entry.address === terms?.token)?.decimals ?? 0);
+      : (deployment.tokens.find((entry) => entry.address === terms?.token)
+          ?.decimals ?? 0);
 
   const now =
     read?.status === "ok" && read.loan.latestBlockTime !== null
@@ -767,7 +803,10 @@ function LoanView(props: LoanViewProps) {
     now > terms.dueDate + terms.graceSeconds;
 
   const chip = statusChip(role, chainState, overdue);
-  const activeStep = stepIndex(chainState, read?.status === "ok" ? read.loan.repaid : 0n);
+  const activeStep = stepIndex(
+    chainState,
+    read?.status === "ok" ? read.loan.repaid : 0n,
+  );
 
   const disableAll = controller === null || deployment.settlement === null;
   const disabledReason = disableAll
@@ -780,7 +819,10 @@ function LoanView(props: LoanViewProps) {
 
   const money = read?.status === "ok" ? read.loan : null;
 
-  const run = (action: Busy, fn: (controller: LoanController) => Promise<ActionResult>): void => {
+  const run = (
+    action: Busy,
+    fn: (controller: LoanController) => Promise<ActionResult>,
+  ): void => {
     if (controller === null) return;
     void props.onAction(action, loan, () => fn(controller));
   };
@@ -791,7 +833,10 @@ function LoanView(props: LoanViewProps) {
     if (!/^\d+(\.\d+)?$/.test(parsed)) return null;
     const [whole, fraction = ""] = parsed.split(".");
     if (tokenDecimals === 0 && fraction.length > 0) return null;
-    const padded = (fraction + "0".repeat(tokenDecimals)).slice(0, tokenDecimals);
+    const padded = (fraction + "0".repeat(tokenDecimals)).slice(
+      0,
+      tokenDecimals,
+    );
     try {
       return BigInt(whole + padded);
     } catch {
@@ -800,7 +845,10 @@ function LoanView(props: LoanViewProps) {
   })();
 
   const canApproveRepay =
-    controller !== null && money !== null && repayAmount !== null && repayAmount > 0n;
+    controller !== null &&
+    money !== null &&
+    repayAmount !== null &&
+    repayAmount > 0n;
   const repayReason =
     money === null
       ? "Disabled: the outstanding amount could not be read."
@@ -820,8 +868,8 @@ function LoanView(props: LoanViewProps) {
             Loan <code>{loan.loanId.slice(0, 12)}...</code>
           </h2>
           <p className="muted" data-testid="current-role">
-            You are the {role === "neither" ? "not a party to this loan" : role}. Role is taken from
-            the connected wallet, not from a switch.
+            You are the {role === "neither" ? "not a party to this loan" : role}
+            . Role is taken from the connected wallet, not from a switch.
           </p>
         </div>
         <span className={chip.className}>{chip.label}</span>
@@ -831,7 +879,13 @@ function LoanView(props: LoanViewProps) {
         {STEPS.map((step, index) => (
           <li
             key={step}
-            className={index < activeStep ? "done" : index === activeStep ? "current" : ""}
+            className={
+              index < activeStep
+                ? "done"
+                : index === activeStep
+                  ? "current"
+                  : ""
+            }
           >
             {step}
           </li>
@@ -841,8 +895,8 @@ function LoanView(props: LoanViewProps) {
       {read !== undefined && read.status !== "ok" && (
         <p className="notice bad-notice">
           UNKNOWN: the contract read failed (
-          {read.status === "not-deployed" ? "not deployed" : read.reason}). Nothing is guessed and
-          every money action stays disabled.
+          {read.status === "not-deployed" ? "not deployed" : read.reason}).
+          Nothing is guessed and every money action stays disabled.
         </p>
       )}
 
@@ -915,7 +969,9 @@ function LoanView(props: LoanViewProps) {
       )}
       {role === "lender" && (
         <section className="negotiation-embed">
-          <h3>Negotiation: request inbox, offer and agreement (from the relay)</h3>
+          <h3>
+            Negotiation: request inbox, offer and agreement (from the relay)
+          </h3>
           <LenderArea
             deps={props.deps}
             deployment={deployment}
@@ -927,7 +983,9 @@ function LoanView(props: LoanViewProps) {
         </section>
       )}
       {role === "neither" && (
-        <p className="muted">You are not a party to this loan. No action is offered.</p>
+        <p className="muted">
+          You are not a party to this loan. No action is offered.
+        </p>
       )}
     </div>
   );
@@ -951,7 +1009,9 @@ function MoneyPanel(props: {
             <th>Principal</th>
             <td>
               {formatAmount(money.principal, decimals)}{" "}
-              <span className="muted">({money.principal.toString(10)} base units)</span>
+              <span className="muted">
+                ({money.principal.toString(10)} base units)
+              </span>
             </td>
           </tr>
           <tr>
@@ -970,7 +1030,9 @@ function MoneyPanel(props: {
             <th>Outstanding</th>
             <td>
               <strong>{formatAmount(money.outstanding, decimals)}</strong>{" "}
-              <span className="muted">({money.outstanding.toString(10)} base units)</span>
+              <span className="muted">
+                ({money.outstanding.toString(10)} base units)
+              </span>
             </td>
           </tr>
           <tr>
@@ -998,20 +1060,23 @@ function MoneyPanel(props: {
               <tr>
                 <th>Funding deadline</th>
                 <td>
-                  {terms.fundingDeadline.toString(10)} ({countdown(terms.fundingDeadline, now)})
+                  {terms.fundingDeadline.toString(10)} (
+                  {countdown(terms.fundingDeadline, now)})
                 </td>
               </tr>
               <tr>
                 <th>Claim deadline</th>
                 <td>
-                  {terms.claimDeadline.toString(10)} ({countdown(terms.claimDeadline, now)})
+                  {terms.claimDeadline.toString(10)} (
+                  {countdown(terms.claimDeadline, now)})
                 </td>
               </tr>
               <tr>
                 <th>Due date (plus grace)</th>
                 <td>
                   {(terms.dueDate + terms.graceSeconds).toString(10)} (
-                  {countdown(terms.dueDate + terms.graceSeconds, now)}){overdue ? " OVERDUE" : ""}
+                  {countdown(terms.dueDate + terms.graceSeconds, now)})
+                  {overdue ? " OVERDUE" : ""}
                 </td>
               </tr>
             </>
@@ -1019,8 +1084,9 @@ function MoneyPanel(props: {
         </tbody>
       </table>
       <p className="muted">
-        Countdowns are approximate: they compare the chain&apos;s latest block time with the local
-        clock. A block-time deadline can pass before the local clock agrees.
+        Countdowns are approximate: they compare the chain&apos;s latest block
+        time with the local clock. A block-time deadline can pass before the
+        local clock agrees.
       </p>
     </section>
   );
@@ -1040,7 +1106,10 @@ function NextAction(props: {
   repayReason: string | null;
   canApproveRepay: boolean;
   overdue: boolean;
-  run: (action: Busy, fn: (controller: LoanController) => Promise<ActionResult>) => void;
+  run: (
+    action: Busy,
+    fn: (controller: LoanController) => Promise<ActionResult>,
+  ) => void;
 }) {
   const { role, state, money, loan, disabledReason, busy, run } = props;
   const terms = money?.terms ?? null;
@@ -1058,7 +1127,9 @@ function NextAction(props: {
     return (
       <section className="panel next-action">
         <h3>Your next action</h3>
-        <p className="muted">UNKNOWN: the loan state could not be read, so no action is offered.</p>
+        <p className="muted">
+          UNKNOWN: the loan state could not be read, so no action is offered.
+        </p>
       </section>
     );
   }
@@ -1072,7 +1143,12 @@ function NextAction(props: {
     </section>
   );
 
-  if (state === "Repaid" || state === "Cancelled" || state === "Expired" || state === "Refunded") {
+  if (
+    state === "Repaid" ||
+    state === "Cancelled" ||
+    state === "Expired" ||
+    state === "Refunded"
+  ) {
     return (
       <section className="panel next-action">
         <h3>Your next action</h3>
@@ -1082,15 +1158,21 @@ function NextAction(props: {
   }
 
   if (state === "None") {
-    if (role !== "borrower") return waiting("borrower", "propose the loan on chain");
+    if (role !== "borrower")
+      return waiting("borrower", "propose the loan on chain");
     return (
       <section className="panel next-action">
         <h3>Your next action</h3>
-        <p>Propose this loan to the settlement contract. Both confirmations must verify first.</p>
+        <p>
+          Propose this loan to the settlement contract. Both confirmations must
+          verify first.
+        </p>
         <button
           type="button"
           className="primary"
-          disabled={disabledReason !== null || busy !== null || loan.terms === null}
+          disabled={
+            disabledReason !== null || busy !== null || loan.terms === null
+          }
           onClick={() =>
             run("propose", (controller) =>
               controller.propose({
@@ -1121,26 +1203,35 @@ function NextAction(props: {
       return (
         <section className="panel next-action">
           <h3>Your next action</h3>
-          <p>Waiting on the lender: approve exactly the principal and fund the loan.</p>
+          <p>
+            Waiting on the lender: approve exactly the principal and fund the
+            loan.
+          </p>
           {terms !== null && now > terms.fundingDeadline && (
             <>
               <button
                 type="button"
                 disabled={disabledReason !== null || busy !== null}
                 onClick={() =>
-                  run("expire", (controller) => controller.expire(loan.loanId as `0x${string}`))
+                  run("expire", (controller) =>
+                    controller.expire(loan.loanId as `0x${string}`),
+                  )
                 }
               >
                 Expire the unfunded proposal
               </button>
-              {(disabledReason ?? null) !== null && <p className="muted">{disabledReason}</p>}
+              {(disabledReason ?? null) !== null && (
+                <p className="muted">{disabledReason}</p>
+              )}
             </>
           )}
           <button
             type="button"
             disabled={disabledReason !== null || busy !== null}
             onClick={() =>
-              run("cancel", (controller) => controller.cancel(loan.loanId as `0x${string}`))
+              run("cancel", (controller) =>
+                controller.cancel(loan.loanId as `0x${string}`),
+              )
             }
           >
             Cancel this proposal
@@ -1150,18 +1241,21 @@ function NextAction(props: {
       );
     }
     const allowance = money?.lender?.allowance ?? null;
-    const approved = terms !== null && allowance !== null && allowance >= terms.principal;
+    const approved =
+      terms !== null && allowance !== null && allowance >= terms.principal;
     return (
       <section className="panel next-action">
         <h3>Your next action</h3>
         <p>
-          Approve exactly the principal, then fund. Fund stays disabled until the allowance covers
-          it.
+          Approve exactly the principal, then fund. Fund stays disabled until
+          the allowance covers it.
         </p>
         <div className="row">
           <button
             type="button"
-            disabled={disabledReason !== null || busy !== null || terms === null}
+            disabled={
+              disabledReason !== null || busy !== null || terms === null
+            }
             onClick={() =>
               run("approve", (controller) =>
                 controller.approveExact({
@@ -1214,12 +1308,16 @@ function NextAction(props: {
                 type="button"
                 disabled={disabledReason !== null || busy !== null}
                 onClick={() =>
-                  run("refund", (controller) => controller.refund(loan.loanId as `0x${string}`))
+                  run("refund", (controller) =>
+                    controller.refund(loan.loanId as `0x${string}`),
+                  )
                 }
               >
                 Refund the unclaimed principal
               </button>
-              {disabledReason !== null && <p className="muted">{disabledReason}</p>}
+              {disabledReason !== null && (
+                <p className="muted">{disabledReason}</p>
+              )}
             </section>
           )}
         </>
@@ -1234,7 +1332,9 @@ function NextAction(props: {
           className="primary"
           disabled={disabledReason !== null || busy !== null}
           onClick={() =>
-            run("claim", (controller) => controller.claim(loan.loanId as `0x${string}`))
+            run("claim", (controller) =>
+              controller.claim(loan.loanId as `0x${string}`),
+            )
           }
         >
           {busy === "claim" ? "Claiming..." : "Claim the principal"}
@@ -1251,8 +1351,10 @@ function NextAction(props: {
         <h3>Your next action</h3>
         <p>
           Repay part or all of the outstanding{" "}
-          {money === null ? "" : formatAmount(money.outstanding, money.token?.decimals ?? 0)}. Each
-          repayment needs its own exact approval.
+          {money === null
+            ? ""
+            : formatAmount(money.outstanding, money.token?.decimals ?? 0)}
+          . Each repayment needs its own exact approval.
         </p>
         <div className="row">
           <label>
@@ -1267,7 +1369,9 @@ function NextAction(props: {
               <button
                 type="button"
                 onClick={() =>
-                  props.setRepayText(formatAmount(money.outstanding, money.token?.decimals ?? 0))
+                  props.setRepayText(
+                    formatAmount(money.outstanding, money.token?.decimals ?? 0),
+                  )
                 }
               >
                 Full outstanding
@@ -1276,7 +1380,10 @@ function NextAction(props: {
                 type="button"
                 onClick={() =>
                   props.setRepayText(
-                    formatAmount(money.outstanding / 2n, money.token?.decimals ?? 0),
+                    formatAmount(
+                      money.outstanding / 2n,
+                      money.token?.decimals ?? 0,
+                    ),
                   )
                 }
               >
@@ -1287,17 +1394,24 @@ function NextAction(props: {
         </div>
         <p className="muted">
           Base units:{" "}
-          {props.repayAmount === null ? "not a valid amount" : props.repayAmount.toString(10)}.
-          Exact approval:{" "}
+          {props.repayAmount === null
+            ? "not a valid amount"
+            : props.repayAmount.toString(10)}
+          . Exact approval:{" "}
           {terms === null
             ? "unreadable"
-            : formatAmount(props.repayAmount ?? 0n, money?.token?.decimals ?? 0)}
+            : formatAmount(
+                props.repayAmount ?? 0n,
+                money?.token?.decimals ?? 0,
+              )}
           .
         </p>
         <div className="row">
           <button
             type="button"
-            disabled={disabledReason !== null || busy !== null || !props.canApproveRepay}
+            disabled={
+              disabledReason !== null || busy !== null || !props.canApproveRepay
+            }
             onClick={() => {
               if (props.repayAmount === null) return;
               run("approve", (controller) =>
@@ -1308,7 +1422,9 @@ function NextAction(props: {
               );
             }}
           >
-            {busy === "approve" ? "Approving..." : "Approve exactly this amount"}
+            {busy === "approve"
+              ? "Approving..."
+              : "Approve exactly this amount"}
           </button>
           <button
             type="button"
@@ -1322,7 +1438,10 @@ function NextAction(props: {
             onClick={() => {
               if (props.repayAmount === null) return;
               run("repay", (controller) =>
-                controller.repay(loan.loanId as `0x${string}`, props.repayAmount as bigint),
+                controller.repay(
+                  loan.loanId as `0x${string}`,
+                  props.repayAmount as bigint,
+                ),
               );
             }}
           >
@@ -1330,7 +1449,9 @@ function NextAction(props: {
           </button>
         </div>
         <p className="muted">
-          {disabledReason ?? props.repayReason ?? "Ready when the allowance covers the amount."}
+          {disabledReason ??
+            props.repayReason ??
+            "Ready when the allowance covers the amount."}
         </p>
       </section>
     );
@@ -1345,12 +1466,18 @@ function NextAction(props: {
         <button
           type="button"
           className="primary"
-          disabled={disabledReason !== null || busy !== null || withdrawable === 0n}
+          disabled={
+            disabledReason !== null || busy !== null || withdrawable === 0n
+          }
           onClick={() =>
-            run("withdraw", (controller) => controller.withdraw(loan.loanId as `0x${string}`))
+            run("withdraw", (controller) =>
+              controller.withdraw(loan.loanId as `0x${string}`),
+            )
           }
         >
-          {busy === "withdraw" ? "Withdrawing..." : "Withdraw credited repayments"}
+          {busy === "withdraw"
+            ? "Withdrawing..."
+            : "Withdraw credited repayments"}
         </button>
         <p className="muted">
           {disabledReason ??
@@ -1390,7 +1517,9 @@ function Transactions({
     <section className="panel">
       <h3>Transactions</h3>
       {loan.transactions.length === 0 ? (
-        <p className="muted">No transaction has been sent from this page for this loan.</p>
+        <p className="muted">
+          No transaction has been sent from this page for this loan.
+        </p>
       ) : (
         <table>
           <thead>
@@ -1407,7 +1536,11 @@ function Transactions({
                 <tr key={tx.id}>
                   <td>{tx.action}</td>
                   <td>
-                    <code>{tx.hash === null ? "no hash" : `${tx.hash.slice(0, 18)}...`}</code>
+                    <code>
+                      {tx.hash === null
+                        ? "no hash"
+                        : `${tx.hash.slice(0, 18)}...`}
+                    </code>
                     {tx.hash !== null && (
                       <button
                         type="button"
@@ -1417,16 +1550,20 @@ function Transactions({
                         Copy
                       </button>
                     )}
-                    {tx.hash !== null && deepLinkFor("tx", tx.hash) !== null && (
-                      <a href={deepLinkFor("tx", tx.hash) as string}>Explorer</a>
-                    )}
+                    {tx.hash !== null &&
+                      deepLinkFor("tx", tx.hash) !== null && (
+                        <a href={deepLinkFor("tx", tx.hash) as string}>
+                          Explorer
+                        </a>
+                      )}
                   </td>
                   <td>
                     <span
                       className={
                         success
                           ? "badge good"
-                          : tx.lifecycle === "Submitted" || tx.lifecycle === "AwaitingSignature"
+                          : tx.lifecycle === "Submitted" ||
+                              tx.lifecycle === "AwaitingSignature"
                             ? "badge pending"
                             : "badge bad"
                       }
@@ -1442,9 +1579,9 @@ function Transactions({
         </table>
       )}
       <p className="muted">
-        Explorer: <a href={EXPLORER_HOME}>{EXPLORER_HOME}</a>. No deep link is constructed for an
-        EVM hash because the testnet explorer accepts native ids only; the hash is shown with a Copy
-        button.
+        Explorer: <a href={EXPLORER_HOME}>{EXPLORER_HOME}</a>. No deep link is
+        constructed for an EVM hash because the testnet explorer accepts native
+        ids only; the hash is shown with a Copy button.
       </p>
     </section>
   );
@@ -1459,12 +1596,15 @@ function Outcome({ outcome }: { outcome: ActionResult }) {
     );
   }
   if (outcome.status === "confirmed") {
-    return <p className="notice good-notice">Confirmed: {outcome.tx.message}</p>;
+    return (
+      <p className="notice good-notice">Confirmed: {outcome.tx.message}</p>
+    );
   }
   if (outcome.status === "rejected") {
     return (
       <p className="notice bad-notice">
-        Rejected by the wallet. The exact error is preserved and the request was not retried.
+        Rejected by the wallet. The exact error is preserved and the request was
+        not retried.
       </p>
     );
   }
@@ -1478,5 +1618,9 @@ function Outcome({ outcome }: { outcome: ActionResult }) {
   if (outcome.status === "timeout") {
     return <p className="notice bad-notice">{outcome.tx.message}</p>;
   }
-  return <p className="notice bad-notice">Unknown: {outcome.reason}. This is not a success.</p>;
+  return (
+    <p className="notice bad-notice">
+      Unknown: {outcome.reason}. This is not a success.
+    </p>
+  );
 }

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// MOCK wallet data. These tests render the shell itself: one navigation, a menu
-// button on narrow screens, the wallet block, the refresh label and the
-// attention count. No provider is created and no chain is contacted.
+// MOCK wallet data. These tests render the shell itself: one navigation, one
+// page title, the menu button on narrow screens, the wallet block, the status
+// pill, the banner slot and the refresh label. No provider is created and no
+// chain is contacted.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +19,11 @@ const wallet: WalletView = {
   seal: "unlocked",
   balances: [
     { label: "QOR (EVM lane)", value: "1.2345" },
-    { label: "TestUSD", value: null, address: "0x00000000000000000000000000000000000000aa" },
+    {
+      label: "TestUSD",
+      value: null,
+      address: "0x00000000000000000000000000000000000000aa",
+    },
   ],
 };
 
@@ -26,11 +31,18 @@ const renderShell = (active = "overview") =>
   render(
     <AppShell
       active={active}
+      breadcrumb="LOANS / OVERVIEW"
       title="Overview"
+      status={{ kind: "live", label: "Live - Diana testnet" }}
       wallet={wallet}
       onConnect={vi.fn()}
       onDisconnect={vi.fn()}
-      refresh={{ onRefresh: vi.fn(), lastUpdated: "12:00:00", stale: false, busy: false }}
+      refresh={{
+        onRefresh: vi.fn(),
+        lastUpdated: "12:00:00",
+        stale: false,
+        busy: false,
+      }}
       attentionCount={3}
     >
       <p>content</p>
@@ -40,6 +52,16 @@ const renderShell = (active = "overview") =>
 afterEach(() => cleanup());
 
 describe("the one shell", () => {
+  it("renders one navigation landmark and one h1", () => {
+    renderShell("overview");
+    expect(screen.getAllByRole("navigation").length).toBe(1);
+    expect(screen.getAllByRole("heading", { level: 1 }).length).toBe(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Overview",
+    );
+    expect(screen.getByText("LOANS / OVERVIEW")).toBeTruthy();
+  });
+
   it("renders every section once and marks the active one", () => {
     renderShell("overview");
     expect(NAV.map((entry) => entry.label)).toEqual([
@@ -51,7 +73,9 @@ describe("the one shell", () => {
       "Readiness",
     ]);
     for (const entry of NAV) {
-      expect(screen.getAllByRole("link", { name: new RegExp(entry.label) }).length).toBe(1);
+      expect(
+        screen.getAllByRole("link", { name: new RegExp(entry.label) }).length,
+      ).toBe(1);
     }
     const active = screen.getByRole("link", { name: /Overview/ });
     expect(active.getAttribute("aria-current")).toBe("page");
@@ -71,27 +95,85 @@ describe("the one shell", () => {
     const menu = screen.getByRole("button", { name: "Menu" });
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(menu);
-    expect(screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-expanded")).toBe(
-      "true",
-    );
+    expect(
+      screen
+        .getByRole("button", { name: "Close menu" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
   });
 
   it("shows the last-updated time and a stale marker", () => {
     render(
       <AppShell
         active="overview"
+        breadcrumb="LOANS / OVERVIEW"
         title="Overview"
+        status={{ kind: "offline", label: "Not connected" }}
         wallet={{ ...wallet, connected: false }}
         onConnect={vi.fn()}
         onDisconnect={vi.fn()}
-        refresh={{ onRefresh: vi.fn(), lastUpdated: "12:00:01", stale: true, busy: false }}
+        refresh={{
+          onRefresh: vi.fn(),
+          lastUpdated: "12:00:01",
+          stale: true,
+          busy: false,
+        }}
         attentionCount={1}
       >
         <p>content</p>
       </AppShell>,
     );
-    expect(screen.getByText(/STALE - last updated 12:00:01/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
+    expect(screen.getByText(/stale since 12:00:01/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect Wallet" })).toBeTruthy();
+    expect(screen.getByText("Not connected")).toBeTruthy();
+  });
+
+  it("renders each status pill state with its own tone", () => {
+    const cases = [
+      ["live", "Live - Diana testnet"],
+      ["offline", "Not connected"],
+      ["wrong-network", "Wrong network"],
+      ["mismatch", "Switch account"],
+    ] as const;
+    for (const [kind, label] of cases) {
+      cleanup();
+      const { container } = render(
+        <AppShell
+          active="overview"
+          breadcrumb="LOANS / OVERVIEW"
+          title="Overview"
+          status={{ kind, label }}
+          wallet={wallet}
+          onConnect={vi.fn()}
+          onDisconnect={vi.fn()}
+        >
+          <p>content</p>
+        </AppShell>,
+      );
+      const pill = container.querySelector(".status-pill");
+      expect(pill?.classList.contains(kind)).toBe(true);
+      expect(pill?.textContent).toContain(label);
+    }
+  });
+
+  it("renders the banner slot, including the mismatch explanation", () => {
+    render(
+      <AppShell
+        active="overview"
+        breadcrumb="LOANS / OVERVIEW"
+        title="Overview"
+        status={{ kind: "mismatch", label: "Switch account" }}
+        wallet={wallet}
+        onConnect={vi.fn()}
+        onDisconnect={vi.fn()}
+        banners={<p role="alert">QoreX has a different account active</p>}
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "different account active",
+    );
   });
 
   it("puts the attention count in the tab title and the nav", () => {
