@@ -351,6 +351,12 @@ importers:
         specifier: 2.57.11
         version: 2.57.11(typescript@5.9.3)(zod@3.25.76)
 
+  packages/dashboard-model:
+    dependencies:
+      '@loanshark/chain-client':
+        specifier: workspace:*
+        version: link:../chain-client
+
   packages/loan-controller:
     dependencies:
       '@loanshark/agreement':
