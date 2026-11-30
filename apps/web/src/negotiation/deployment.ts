@@ -14,6 +14,12 @@ export interface DeploymentConfig {
   readonly chainId: number;
   readonly settlement: string | null;
   readonly tokens: readonly DeploymentToken[];
+  /**
+   * The block the settlement contract was deployed in. Discovery starts here;
+   * when it is absent (or settlement is null) discovery is UNKNOWN rather than
+   * a scan from block zero (ADR-0022 decision 3).
+   */
+  readonly deploymentBlock: number | null;
 }
 
 export const NOT_DEPLOYED: DeploymentConfig = Object.freeze({
@@ -21,6 +27,7 @@ export const NOT_DEPLOYED: DeploymentConfig = Object.freeze({
   chainId: 9800,
   settlement: null,
   tokens: [],
+  deploymentBlock: null,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -34,9 +41,17 @@ export function parseDeploymentConfig(value: unknown): DeploymentConfig {
   const chainId = value["chainId"];
   const settlement = value["settlement"];
   const tokens = value["tokens"];
+  const block = value["deploymentBlock"];
   if (typeof chainId !== "number" || !Number.isInteger(chainId)) return NOT_DEPLOYED;
   if (settlement !== null && typeof settlement !== "string") return NOT_DEPLOYED;
   if (!Array.isArray(tokens)) return NOT_DEPLOYED;
+  if (
+    block !== undefined &&
+    block !== null &&
+    (typeof block !== "number" || !Number.isInteger(block) || block < 0)
+  ) {
+    return NOT_DEPLOYED;
+  }
   const parsed: DeploymentToken[] = [];
   for (const token of tokens) {
     if (!isRecord(token)) return NOT_DEPLOYED;
@@ -54,7 +69,13 @@ export function parseDeploymentConfig(value: unknown): DeploymentConfig {
     }
     parsed.push({ label, address, decimals });
   }
-  return { format: "loanshark-deployment-config-v1", chainId, settlement, tokens: parsed };
+  return {
+    format: "loanshark-deployment-config-v1",
+    chainId,
+    settlement,
+    tokens: parsed,
+    deploymentBlock: typeof block === "number" ? block : null,
+  };
 }
 
 export async function loadDeploymentConfig(

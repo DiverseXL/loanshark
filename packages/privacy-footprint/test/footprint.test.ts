@@ -84,9 +84,9 @@ describe("contract field classification", () => {
 
 describe("action footprints", () => {
   it("covers every user action exactly once", () => {
-    expect(FOOTPRINT_ACTIONS).toHaveLength(14);
+    expect(FOOTPRINT_ACTIONS).toHaveLength(15);
     const ids = new Set(FOOTPRINT_ACTIONS.map((action) => action.id));
-    expect(ids.size).toBe(14);
+    expect(ids.size).toBe(15);
     for (const action of FOOTPRINT_ACTIONS) {
       expect(FOOTPRINTS[action.id].label.length).toBeGreaterThan(5);
       expect(action.notPrivate.length).toBeGreaterThan(0);
@@ -100,6 +100,10 @@ describe("action footprints", () => {
     for (const id of ["create-request", "send-offer"] as const) {
       expect(FOOTPRINTS[id].relaySees.join(" ")).toContain("client IP");
     }
+    // Reading the dashboard's inbox and outbox tells the relay the wallet
+    // address and the client IP, even though it publishes nothing (ADR-0022).
+    expect(FOOTPRINTS["read-relay"].relaySees.join(" ")).toContain("client IP");
+    expect(FOOTPRINTS["read-relay"].relaySees.join(" ")).toContain("qor1 address");
   });
 
   it("does not claim anonymity, private transfers or confidential computation", () => {

@@ -58,6 +58,17 @@ private transfers, no private matching and no confidential computation
 - Not private: W and E addresses, W's EVM address form, both signatures and the
   validity window.
 
+### Read the relay inbox and outbox
+
+- Encrypted off-chain: nothing new; envelope content stays sealed until the
+  seal account is unlocked.
+- Relay sees: the wallet's `qor1` address on every inbox and outbox query, the
+  time of each query, and the client IP address of the reader.
+- Public on chain: nothing at this step.
+- Not private: that this wallet is using the relay and roughly when, to the
+  relay operator, and the sender, recipient, loan reference and record time of
+  every listed envelope.
+
 ### Propose loan
 
 - Encrypted off-chain: nothing on this action; the terms become public.

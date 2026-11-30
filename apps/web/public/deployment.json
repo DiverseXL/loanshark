@@ -2,6 +2,7 @@
   "format": "loanshark-deployment-config-v1",
   "chainId": 9800,
   "settlement": null,
+  "deploymentBlock": null,
   "tokens": [
     {
       "label": "fUSD (fest)",

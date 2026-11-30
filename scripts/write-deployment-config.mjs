@@ -152,10 +152,17 @@ const main = async () => {
     }
   }
 
+  const settlementBlock = blockNumbers.settlement;
   const config = {
     format: "loanshark-deployment-config-v1",
     chainId: EXPECTED_CHAIN_ID,
     settlement,
+    // Discovery starts at the settlement deployment block (ADR-0022). A null
+    // value means the dashboard reports UNKNOWN instead of scanning from zero.
+    deploymentBlock:
+      typeof settlementBlock === "number" && Number.isInteger(settlementBlock)
+        ? settlementBlock
+        : null,
     tokens: [
       { label: testToken.label, address: testUsd, decimals: testToken.decimals },
       { label: fusdToken.label, address: FUSD, decimals: fusdToken.decimals },

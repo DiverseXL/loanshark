@@ -22,7 +22,8 @@ export type FootprintActionId =
   | "cancel"
   | "expire-loan"
   | "refund"
-  | "mark-default";
+  | "mark-default"
+  | "read-relay";
 
 export interface ActionFootprint {
   id: FootprintActionId;
@@ -211,6 +212,24 @@ export const FOOTPRINTS: Record<FootprintActionId, ActionFootprint> = {
     relaySees: NO_RELAY,
     publicOnChain: ["loanId, the transaction sender and the block timestamp"],
     notPrivate: ["that this proposal was never funded and is now closed"],
+  },
+  "read-relay": {
+    id: "read-relay",
+    label: "The dashboard reads the wallet's relay inbox and outbox",
+    encryptedOffChain: [
+      "nothing new: this action reads metadata the relay already holds",
+      "envelope content stays sealed until the seal account is unlocked",
+    ],
+    relaySees: [
+      "the wallet's qor1 address, on every inbox and outbox query",
+      "the time of each query",
+      "the client IP address of the reader",
+    ],
+    publicOnChain: [],
+    notPrivate: [
+      "that this wallet is using the relay, and roughly when, to the relay operator",
+      "the sender and recipient addresses, loan reference and record time of every listed envelope",
+    ],
   },
   "mark-default": {
     id: "mark-default",
