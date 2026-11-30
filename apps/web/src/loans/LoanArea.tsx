@@ -586,18 +586,13 @@ function LoanView(props: LoanViewProps) {
 
   return (
     <div className="loan-view">
-      <header className="loan-head">
-        <div>
-          <h2>
-            Loan <code>{loan.loanId.slice(0, 12)}...</code>
-          </h2>
-          <p className="muted" data-testid="current-role">
-            You are the {role === "neither" ? "not a party to this loan" : role}
-            . Role is taken from the connected wallet, not from a switch.
-          </p>
-        </div>
+      <div className="role-bar">
         <span className={chip.className}>{chip.label}</span>
-      </header>
+        <p className="muted" data-testid="current-role">
+          You are the {role === "neither" ? "not a party to this loan" : role}.
+          Role is taken from the connected wallet, not from a switch.
+        </p>
+      </div>
 
       <ol className="stepper" aria-label="Loan progress">
         {STEPS.map((step, index) => (
@@ -624,32 +619,34 @@ function LoanView(props: LoanViewProps) {
         </p>
       )}
 
-      {money !== null && (
-        <MoneyPanel
-          money={money}
-          decimals={tokenDecimals}
-          now={now}
-          overdue={overdue}
-          walletAddress={walletAddress}
-        />
-      )}
+      <div className="detail-grid">
+        {money !== null && (
+          <MoneyPanel
+            money={money}
+            decimals={tokenDecimals}
+            now={now}
+            overdue={overdue}
+            walletAddress={walletAddress}
+          />
+        )}
 
-      <NextAction
-        role={role}
-        state={chainState}
-        money={money}
-        loan={loan}
-        controller={controller}
-        disabledReason={disabledReason}
-        busy={busy}
-        repayText={repayText}
-        setRepayText={props.setRepayText}
-        repayAmount={repayAmount}
-        repayReason={repayReason}
-        canApproveRepay={canApproveRepay}
-        overdue={overdue}
-        run={run}
-      />
+        <NextAction
+          role={role}
+          state={chainState}
+          money={money}
+          loan={loan}
+          controller={controller}
+          disabledReason={disabledReason}
+          busy={busy}
+          repayText={repayText}
+          setRepayText={props.setRepayText}
+          repayAmount={repayAmount}
+          repayReason={repayReason}
+          canApproveRepay={canApproveRepay}
+          overdue={overdue}
+          run={run}
+        />
+      </div>
 
       {role === "borrower" && (
         <section className="panel">

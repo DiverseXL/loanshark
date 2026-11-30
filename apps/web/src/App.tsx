@@ -10,7 +10,7 @@
 // panels 2 and 3 and repeated above the signing button in panel 5, so a user
 // sees what they are about to sign with before the button exists.
 
-import { attentionItems } from "@loanshark/dashboard-model";
+import { attentionItems, deriveRole } from "@loanshark/dashboard-model";
 import type { RequestPayload } from "@loanshark/negotiation";
 import { RelayClient } from "@loanshark/relay-client";
 import type { SealAccountIdentity } from "@loanshark/seal-account";
@@ -599,9 +599,27 @@ export function App() {
       : null;
 
   const navKey = activeNav(route);
+  const shortAddress = (value: string): string =>
+    value.length <= 16 ? value : `${value.slice(0, 8)}...${value.slice(-4)}`;
+  const selectedBook =
+    route.name === "loan"
+      ? (book.find(
+          (entry) => entry.loanId.toLowerCase() === route.loanId.toLowerCase(),
+        ) ?? null)
+      : null;
+  const selectedTerms = selectedBook?.terms ?? null;
+  const selectedRole = deriveRole(address, selectedTerms);
+  const loanCounterparty =
+    selectedTerms === null
+      ? null
+      : selectedRole === "lender"
+        ? selectedTerms.lender
+        : selectedTerms.borrower;
   const pageTitle =
     route.name === "loan"
-      ? "Loan"
+      ? loanCounterparty === null
+        ? "Loan"
+        : `Loan with ${shortAddress(loanCounterparty)}`
       : route.name.charAt(0).toUpperCase() + route.name.slice(1);
   const breadcrumbs: Record<string, string> = {
     overview: "LOANS / OVERVIEW",
@@ -613,7 +631,7 @@ export function App() {
   };
   const breadcrumb =
     route.name === "loan"
-      ? `LOANS / ${route.loanId.slice(0, 10)}...`
+      ? `LOANS / ${shortAddress(route.loanId)}`
       : (breadcrumbs[route.name] ?? "LOANSHARK");
 
   // The one status pill. Order matters: a wallet that is not connected cannot

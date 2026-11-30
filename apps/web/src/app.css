@@ -3842,3 +3842,52 @@ body {
     align-items: flex-start;
   }
 }
+
+/* Loan detail inside the shell: a role bar, then the money and the next
+   action side by side, then the agreement, timeline and transactions. */
+
+.loan-view {
+  display: grid;
+  gap: 16px;
+}
+
+.role-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.role-bar p {
+  margin: 0;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.shell-content .loan-view .panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 24px;
+}
+
+.shell-content .loan-view .panel h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
