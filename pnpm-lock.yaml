@@ -235,9 +235,15 @@ importers:
       '@loanshark/chain-client':
         specifier: workspace:*
         version: link:../../packages/chain-client
+      '@loanshark/dashboard-model':
+        specifier: workspace:*
+        version: link:../../packages/dashboard-model
       '@loanshark/loan-controller':
         specifier: workspace:*
         version: link:../../packages/loan-controller
+      '@loanshark/loan-discovery':
+        specifier: workspace:*
+        version: link:../../packages/loan-discovery
       '@loanshark/negotiation':
         specifier: workspace:*
         version: link:../../packages/negotiation

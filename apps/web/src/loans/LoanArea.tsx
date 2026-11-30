@@ -426,12 +426,10 @@ export function LoanArea(props: LoanAreaProps) {
     );
   };
 
-  // In-page anchors would collide with the hash router: an unknown hash is
-  // parsed as the landing route. Keep the href on a real route and scroll here.
-  const scrollToLoans = (event: { preventDefault: () => void }): void => {
+  // In-page navigation: scroll smoothly to the loans section.
+  const scrollToLoans = (): void => {
     const section = document.getElementById("loans-section");
     if (section === null) return;
-    event.preventDefault();
     const reduced =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -458,13 +456,14 @@ export function LoanArea(props: LoanAreaProps) {
           <a href="#/loans" aria-current={selected === null ? "page" : undefined}>
             Overview
           </a>
-          <a
-            href="#/loans"
+          <button
+            type="button"
+            className="dash-nav-btn"
             onClick={scrollToLoans}
             aria-current={selected !== null ? "page" : undefined}
           >
             Your loans
-          </a>
+          </button>
           <a href="#/setup">Setup</a>
           <a href="#/diagnostics">Diagnostics</a>
         </nav>
@@ -549,9 +548,9 @@ export function LoanArea(props: LoanAreaProps) {
           <section className="dash-card" aria-labelledby="activity-title">
             <div className="dash-card-head">
               <h2 id="activity-title">Recent activity</h2>
-              <a className="dash-card-link" href="#/loans" onClick={scrollToLoans}>
+              <button type="button" className="dash-card-link" onClick={scrollToLoans}>
                 View all
-              </a>
+              </button>
             </div>
             {recent.length === 0 ? (
               <p className="dash-empty">No activity yet. Create or open a loan to get started.</p>
@@ -585,9 +584,9 @@ export function LoanArea(props: LoanAreaProps) {
               </li>
               <li>
                 <span>03</span>
-                <a href="#/loans" onClick={scrollToLoans}>
+                <button type="button" className="dash-step-btn" onClick={scrollToLoans}>
                   Track and settle the loan
-                </a>
+                </button>
               </li>
             </ol>
           </section>

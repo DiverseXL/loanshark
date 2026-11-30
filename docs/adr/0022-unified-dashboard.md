@@ -118,3 +118,12 @@ to be anonymous.
   empty "no loans" claim.
 - The cream theme and the legacy top bar are gone. Every product route shares
   one shell, and the tests assert that no route renders a second layout.
+
+## Addendum: the entry bundle budget
+
+Step 14 raises the entry-chunk budget in `scripts/check-web-bundle.mjs` from
+600 KiB to 680 KiB. The dashboard pages are split into async chunks (Overview,
+Requests and Readiness), but the shared dashboard model and the discovery layer
+load with the app because the shell shows the attention count and the loan list
+is seeded from discovery. The measured entry chunk and the per-chunk sizes are
+recorded in `docs/evidence/phase-14-result.md`.

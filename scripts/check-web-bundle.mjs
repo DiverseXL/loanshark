@@ -16,8 +16,14 @@ const DIST = fileURLToPath(new URL("../apps/web/dist", import.meta.url));
 // diagnostics routes. A separate, deliberately generous total cap catches
 // runaway growth across all chunks. Measured before the split: a single
 // 673,655-byte entry chunk, over the 614,400-byte budget.
+// Step 14 raises the entry budget from 600 KiB to 680 KiB, deliberately. The
+// dashboard pages are split (Overview, Requests and Readiness are async chunks),
+// but the shared dashboard model and the discovery layer load with the app
+// because the shell shows the attention count and the loan list seeds from
+// discovery. The measured entry chunk is recorded in the Step 14 evidence and
+// the change is recorded in ADR-0022.
 const BUDGETS = {
-  javascriptBytes: 600 * 1024,
+  javascriptBytes: 680 * 1024,
   totalJavascriptBytes: 900 * 1024,
   // Step 12a adds the full landing sections and the dashboard shell. The CSS
   // measured 33,252 bytes after that work (was 9,821 bytes at Step 12), so the

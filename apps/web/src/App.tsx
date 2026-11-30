@@ -10,11 +10,15 @@
 // panels 2 and 3 and repeated above the signing button in panel 5, so a user
 // sees what they are about to sign with before the button exists.
 
+import { attentionItems } from "@loanshark/dashboard-model";
 import type { RequestPayload } from "@loanshark/negotiation";
 import { RelayClient } from "@loanshark/relay-client";
 import type { SealAccountIdentity } from "@loanshark/seal-account";
 import type { ReactNode } from "react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import type { SetupProgress } from "./dashboard/Overview.js";
+import { useDeals } from "./dashboard/useDeals.js";
+import { AppShell, type WalletBalance, type WalletView } from "./shell/AppShell.js";
 import {
   ACCOUNT_PATH,
   EVM_CHAIN_ID,
@@ -31,9 +35,9 @@ import {
   type DeploymentConfig,
 } from "./negotiation/deployment.js";
 import { createRegistryReader } from "./negotiation/registry.js";
-import type { BookLoan } from "./loans/book.js";
-import { ROUTES, useRoute } from "./router.js";
-import { Wordmark } from "./Wordmark.js";
+import type { Terms } from "@loanshark/agreement";
+import { upsertLoan, type BookLoan } from "./loans/book.js";
+import { activeNav, useRoute } from "./router.js";
 
 // The loan area is a separate async chunk: it pulls in the loan controller and
 // its viem calldata code, which the landing, setup and diagnostics routes do not
@@ -55,6 +59,23 @@ const Landing = lazy(async () => {
 const PrivacyPage = lazy(async () => {
   const module = await import("./landing/PrivacyPage.js");
   return { default: module.PrivacyPage };
+});
+
+// The dashboard pages are their own chunks: the landing, setup and diagnostics
+// routes do not load the dashboard model or the discovery layer.
+const Overview = lazy(async () => {
+  const module = await import("./dashboard/Overview.js");
+  return { default: module.Overview };
+});
+
+const RequestsPage = lazy(async () => {
+  const module = await import("./dashboard/RequestsPage.js");
+  return { default: module.RequestsPage };
+});
+
+const ReadinessPage = lazy(async () => {
+  const module = await import("./dashboard/ReadinessPage.js");
+  return { default: module.ReadinessPage };
 });
 import type { NegotiationDeps } from "./negotiation/session.js";
 import { SetupArea } from "./negotiation/SetupArea.js";
@@ -152,6 +173,8 @@ export function App() {
   const [deployment, setDeployment] = useState<DeploymentConfig>(NOT_DEPLOYED);
   const [sentRequests, setSentRequests] = useState<RequestPayload[]>([]);
   const [book, setBook] = useState<BookLoan[]>([]);
+  const [disconnected, setDisconnected] = useState(false);
+  const [balances, setBalances] = useState<WalletBalance[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -163,7 +186,7 @@ export function App() {
     };
   }, []);
 
-  const address = connection?.address ?? null;
+  const address = disconnected ? null : (connection?.address ?? null);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,6 +211,10 @@ export function App() {
       setReading(chainReading);
       setGuard(evaluateChainGuard(chainReading));
 
+      if (disconnected) {
+        setConnection(null);
+        return;
+      }
       const connected = await connectNative(detected.qorexNative, NATIVE_CHAIN_ID);
       if (cancelled) return;
       if (connected.ok) {
@@ -239,7 +266,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, disconnected]);
 
   const guardNow = useCallback(async (): Promise<ChainGuardState> => {
     if (detection === null) {
@@ -259,6 +286,86 @@ export function App() {
 
   const evmAccount = evmAccounts?.[0] ?? null;
   const deployProvider = detection?.qorexEvm?.provider ?? null;
+
+  // Balances shown in the wallet block. Each read fails to null (Unknown), and
+  // the native figure is labelled as the EVM lane because no separate native
+  // balance read is verified in this repository.
+  useEffect(() => {
+    if (disconnected || deployProvider === null || evmAccount === null) {
+      setBalances([]);
+      return;
+    }
+    let cancelled = false;
+    const request = (method: string, params: unknown[]): Promise<unknown> =>
+      deployProvider.request({ method, params });
+    // balanceOf(address) selector, encoded by hand so this file adds no ABIs.
+    const balanceData = `0x70a08231${evmAccount.slice(2).toLowerCase().padStart(64, "0")}`;
+    const readAll = async (): Promise<WalletBalance[]> => {
+      const rows: WalletBalance[] = [];
+      try {
+        const wei = await request("eth_getBalance", [evmAccount, "latest"]);
+        const value = typeof wei === "string" ? BigInt(wei) : null;
+        rows.push({
+          label: "QOR (EVM lane)",
+          value:
+            value === null
+              ? null
+              : `${(Number(value) / 1e18).toFixed(4).replace(/\.0+$/, "")}`,
+        });
+      } catch {
+        rows.push({ label: "QOR (EVM lane)", value: null });
+      }
+      for (const token of deployment.tokens) {
+        try {
+          const raw = await request("eth_call", [{ to: token.address, data: balanceData }, "latest"]);
+          const amount = typeof raw === "string" && /^0x[0-9a-fA-F]*$/.test(raw) ? BigInt(raw) : null;
+          rows.push({
+            label: token.label,
+            address: token.address,
+            value:
+              amount === null
+                ? null
+                : (Number(amount) / 10 ** token.decimals).toFixed(token.decimals).replace(/\.?0+$/, ""),
+          });
+        } catch {
+          rows.push({ label: token.label, address: token.address, value: null });
+        }
+      }
+      return rows;
+    };
+    void readAll().then((rows) => {
+      if (!cancelled) setBalances(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deployProvider, evmAccount, deployment, disconnected]);
+
+  const dealsState = useDeals({
+    enabled: !disconnected,
+    me: address,
+    walletW: address !== null && address.startsWith("qor1") ? address : null,
+    deployment,
+    provider: deployProvider,
+    relay: relayClient,
+  });
+
+  // Discovery seeds the loan book so a loan found on chain is openable by id.
+  useEffect(() => {
+    const deals = dealsState.data?.deals ?? [];
+    for (const deal of deals) {
+      if (deal.loan === null || deal.loanId === null) continue;
+      const terms = deal.loan.terms;
+      setBook((current) =>
+        upsertLoan(current, {
+          loanId: deal.loanId as string,
+          terms: terms as unknown as Terms,
+          borrowerW: terms.borrower,
+          lenderW: terms.lender,
+        }),
+      );
+    }
+  }, [dealsState.data]);
 
   // The ADR-0009 account guard. The panel state is rendered from the readings
   // on screen; every signing and sending path re-reads it instead of trusting a
@@ -395,67 +502,87 @@ export function App() {
         }
       : null;
 
-  return (
-    <div className="app-shell" data-route={route.name}>
-      <a className="skip-link" href="#main-content">
-        skip to content
-      </a>
-      <div className="testnet-banner">
-        TESTNET ONLY - QoreChain Diana - test tokens only, no monetary value
-      </div>
-      <div className="page">
-        <header className="topbar">
-          <Wordmark />
-          <span className="badge bad">TESTNET</span>
-          <span className="topbar-item">
-            account: <code>{address ?? "not connected"}</code>
-          </span>
-          <span className="topbar-item">
-            chain: <code>{EVM_CHAIN_ID}</code>{" "}
-            {guard?.status === "ready" ? "ready" : guard === null ? "not checked" : "not ready"}
-          </span>
-          <span className={identityState.status === "match" ? "badge good" : "badge bad"}>
-            identity:{" "}
-            {identityState.status === "match"
-              ? "MATCH"
-              : identityState.status === "account-mismatch"
-                ? "ACCOUNT_MISMATCH"
-                : "NOT COMPARED"}
-          </span>
-          <nav className="topbar-nav" aria-label="Sections">
-            {ROUTES.map((entry) => (
-              <a
-                key={entry.hash}
-                href={entry.hash}
-                aria-current={
-                  entry.hash === "#/"
-                    ? route.name === "landing"
-                      ? "page"
-                      : undefined
-                    : route.name === entry.hash.replace("#/", "")
-                      ? "page"
-                      : undefined
-                }
-              >
-                {entry.label}
-              </a>
-            ))}
-          </nav>
-        </header>
+  const navKey = activeNav(route);
+  const pageTitle =
+    route.name === "loan" ? "Loan" : route.name.charAt(0).toUpperCase() + route.name.slice(1);
+  const setupProgress: SetupProgress = {
+    walletConnected: address !== null,
+    guardReady: guard?.status === "ready",
+    sealUnlocked: identity !== null,
+    contractsDeployed: deployment.settlement !== null,
+  };
+  const walletView: WalletView = {
+    connected: address !== null,
+    nativeAddress: address,
+    evmAddress: evmAccount,
+    chainLabel: String(EVM_CHAIN_ID_DECIMAL),
+    chainOk: guard === null ? null : guard.status === "ready",
+    identity:
+      identityState.status === "match"
+        ? "match"
+        : identityState.status === "account-mismatch"
+          ? "account-mismatch"
+          : identityState.status === "unreadable"
+            ? "unreadable"
+            : "unchecked",
+    seal: identity !== null ? "unlocked" : "locked",
+    balances,
+  };
+  const attentionCount =
+    dealsState.data === null
+      ? null
+      : attentionItems(dealsState.data.deals, address, {
+          chainNow: dealsState.data.chainNow,
+          localNow: Math.floor(Date.now() / 1000),
+        }).length;
 
+  if (route.name === "landing" || route.name === "privacy") {
+    return (
+      <div className="app-shell" data-route={route.name}>
+        <a className="skip-link" href="#main-content">
+          skip to content
+        </a>
+        <div className="testnet-banner">
+          TESTNET ONLY - QoreChain Diana - test tokens only, no monetary value
+        </div>
         <main id="main-content" tabIndex={-1}>
           {route.name === "landing" && (
             <Suspense fallback={<p className="muted">Loading the landing page...</p>}>
               <Landing />
             </Suspense>
           )}
-
           {route.name === "privacy" && (
             <Suspense fallback={<p className="muted">Loading the privacy reference...</p>}>
               <PrivacyPage />
             </Suspense>
           )}
+        </main>
+      </div>
+    );
+  }
 
+  return (
+    <AppShell
+      active={navKey}
+      title={pageTitle}
+      wallet={walletView}
+      onConnect={() => {
+        setDisconnected(false);
+        setRefreshKey((value) => value + 1);
+      }}
+      onDisconnect={() => {
+        setDisconnected(true);
+        setConnection(null);
+      }}
+      refresh={{
+        onRefresh: dealsState.refresh,
+        lastUpdated: dealsState.lastUpdated,
+        stale: dealsState.stale,
+        busy: dealsState.loading,
+      }}
+      attentionCount={attentionCount}
+    >
+      <main id="main-content" tabIndex={-1}>
           {route.name === "setup" && (
             <SetupArea
               deps={negotiationDeps}
@@ -482,6 +609,37 @@ export function App() {
                 onBookChange={setBook}
                 selectedId={route.name === "loan" ? route.loanId : null}
               />
+            </Suspense>
+          )}
+
+          {route.name === "overview" && (
+            <Suspense fallback={<p className="reading">Loading the dashboard...</p>}>
+              <Overview
+                state={dealsState}
+                me={address}
+                deployment={deployment}
+                setup={setupProgress}
+              />
+            </Suspense>
+          )}
+
+          {route.name === "requests" && (
+            <Suspense fallback={<p className="reading">Loading requests...</p>}>
+              <RequestsPage
+                state={dealsState}
+                deps={negotiationDeps}
+                deployment={deployment}
+                walletAddress={address}
+                walletEvm={localEvm}
+                sentRequests={sentRequests}
+                onRequestSent={(request) => setSentRequests((current) => [...current, request])}
+              />
+            </Suspense>
+          )}
+
+          {route.name === "readiness" && (
+            <Suspense fallback={<p className="reading">Loading readiness...</p>}>
+              <ReadinessPage deployment={deployment} state={dealsState} />
             </Suspense>
           )}
 
@@ -989,17 +1147,7 @@ export function App() {
               </section>
             </>
           )}
-        </main>
-
-        <footer>
-          <p>
-            Diana testnet only. The repository and the assistant deploy nothing. The optional
-            testnet deployment panel sends only after the owner clicks a button, and only with test
-            tokens. The page reads <code>{REST_HOST}</code> and uses the EVM provider at{" "}
-            <code>{EVM_RPC_HOST}</code>. No recovery material is requested or stored.
-          </p>
-        </footer>
-      </div>
-    </div>
+      </main>
+    </AppShell>
   );
 }
