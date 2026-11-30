@@ -1,0 +1,82 @@
+// The product shell palette is a requirement, not a preference.
+//
+// These checks read the `--shell-*` token block from app.css and compute the
+// WCAG contrast ratio for every text/background pair the shell uses. A pair
+// below 4.5:1 (AA for normal text) fails here, not in a review later.
+
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const CSS = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
+
+function shellVariables(): Map<string, string> {
+  const start = CSS.indexOf(".product-shell {");
+  const end = CSS.indexOf("}", start);
+  if (start < 0 || end < 0) throw new Error("the product shell block was not found in app.css");
+  const block = CSS.slice(start, end);
+  const map = new Map<string, string>();
+  for (const match of block.matchAll(/--shell-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)) {
+    map.set(match[1] ?? "", (match[2] ?? "").toLowerCase());
+  }
+  return map;
+}
+
+const vars = shellVariables();
+const value = (name: string): string => {
+  const found = vars.get(name);
+  if (found === undefined) throw new Error(`missing --shell-${name}`);
+  return found;
+};
+
+function channel(byte: number): number {
+  const scaled = byte / 255;
+  return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return (
+    0.2126 * channel((n >> 16) & 0xff) +
+    0.7152 * channel((n >> 8) & 0xff) +
+    0.0722 * channel(n & 0xff)
+  );
+}
+
+function contrast(first: string, second: string): number {
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe("the product shell palette", () => {
+  it("uses the shared navy and teal", () => {
+    expect(value("bg")).toBe("#090917");
+    expect(value("teal")).toBe("#40e0d0");
+  });
+
+  it("keeps every text pair at WCAG AA or better", () => {
+    const pairs: Array<[string, string, string]> = [
+      ["ink on bg", "ink", "bg"],
+      ["ink on surface", "ink", "surface"],
+      ["soft on bg", "soft", "bg"],
+      ["muted on surface", "muted", "surface"],
+      ["teal on bg", "teal", "bg"],
+      ["teal on surface", "teal", "surface"],
+      ["amber on surface", "amber", "surface"],
+      ["bg on teal (primary button)", "bg", "teal"],
+    ];
+    for (const [label, foreground, background] of pairs) {
+      const ratio = contrast(value(foreground), value(background));
+      expect(ratio, `${label} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("does not reintroduce a cream surface in the shell", () => {
+    const start = CSS.indexOf(".product-shell {");
+    const end = CSS.indexOf("/* Dashboard content", start);
+    const shellBlock = CSS.slice(start, end).toLowerCase();
+    for (const cream of ["#f7f6f3", "#fbfaf7", "#f1eee3", "#171a10"]) {
+      expect(shellBlock).not.toContain(cream);
+    }
+  });
+});
