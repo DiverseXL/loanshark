@@ -12,10 +12,13 @@ const CSS = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
 function shellVariables(): Map<string, string> {
   const start = CSS.indexOf(".product-shell {");
   const end = CSS.indexOf("}", start);
-  if (start < 0 || end < 0) throw new Error("the product shell block was not found in app.css");
+  if (start < 0 || end < 0)
+    throw new Error("the product shell block was not found in app.css");
   const block = CSS.slice(start, end);
   const map = new Map<string, string>();
-  for (const match of block.matchAll(/--shell-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)) {
+  for (const match of block.matchAll(
+    /--shell-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g,
+  )) {
     map.set(match[1] ?? "", (match[2] ?? "").toLowerCase());
   }
   return map;
@@ -60,15 +63,51 @@ describe("the product shell palette", () => {
       ["ink on surface", "ink", "surface"],
       ["soft on bg", "soft", "bg"],
       ["muted on surface", "muted", "surface"],
+      ["muted on bg", "muted", "bg"],
       ["teal on bg", "teal", "bg"],
       ["teal on surface", "teal", "surface"],
       ["amber on surface", "amber", "surface"],
+      ["warn on surface", "warn", "surface"],
+      ["danger on surface", "danger", "surface"],
+      ["ok on surface", "ok", "surface"],
       ["bg on teal (primary button)", "bg", "teal"],
     ];
     for (const [label, foreground, background] of pairs) {
       const ratio = contrast(value(foreground), value(background));
-      expect(ratio, `${label} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio, `${label} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+        4.5,
+      );
     }
+  });
+
+  it("keeps the agreed type, radius and spacing scales", () => {
+    expect(CSS).toMatch(/--text-title-size:\s*40px;/);
+    expect(CSS).toMatch(/--text-title-line:\s*44px;/);
+    expect(CSS).toMatch(/--text-kpi-size:\s*34px;/);
+    expect(CSS).toMatch(/--text-card-title-size:\s*18px;/);
+    expect(CSS).toMatch(/--text-body-size:\s*15px;/);
+    expect(CSS).toMatch(/--text-small-size:\s*13px;/);
+    expect(CSS).toMatch(/--text-label-size:\s*12px;/);
+    expect(CSS).toMatch(/--radius-card:\s*16px;/);
+    expect(CSS).toMatch(/--radius-control:\s*10px;/);
+    expect(CSS).toMatch(/--radius-pill:\s*999px;/);
+    for (const step of [4, 8, 12, 16, 24, 32, 48]) {
+      expect(CSS).toMatch(new RegExp(`--space-${step}:\\s*${step}px;`));
+    }
+  });
+
+  it("self-hosts Instrument Serif once, latin woff2 only", () => {
+    const fonts = readFileSync(
+      new URL("../src/fonts.css", import.meta.url),
+      "utf8",
+    );
+    expect(fonts.match(/font-family: "Instrument Serif";/g)?.length ?? 0).toBe(
+      1,
+    );
+    expect(fonts).toContain("instrument-serif-latin-400-normal.woff2");
+    expect(fonts).not.toContain("latin-ext");
+    expect(fonts).not.toMatch(/url\(\s*data:/);
+    expect(fonts).not.toMatch(/https?:\/\//);
   });
 
   it("does not reintroduce a cream surface in the shell", () => {

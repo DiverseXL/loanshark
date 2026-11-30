@@ -105,8 +105,8 @@ if (!/font-src 'self'/.test(html)) problems.push("the production CSP lost font-s
 if (/fonts\.googleapis|fonts\.gstatic/.test(html))
   problems.push("the page names a remote font host");
 const fontFiles = readdirSync(join(DIST, "assets")).filter((name) => name.endsWith(".woff2"));
-if (fontFiles.length !== 3) {
-  problems.push(`expected 3 emitted woff2 files, found ${fontFiles.length}`);
+if (fontFiles.length !== 4) {
+  problems.push(`expected 4 emitted woff2 files, found ${fontFiles.length}`);
 }
 for (const name of fontFiles) {
   const bytes = statSync(join(DIST, "assets", name)).size;

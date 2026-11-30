@@ -47,7 +47,7 @@ const NOTES = new Map([
   ],
   [
     "OFL-1.1",
-    "font files only: Major Mono Display and JetBrains Mono are self-hosted unmodified; the licence allows bundling, requires the notice and forbids selling the fonts alone (see THIRD_PARTY_NOTICES.md)",
+    "font files only: Major Mono Display, JetBrains Mono and Instrument Serif are self-hosted unmodified; the licence allows bundling, requires the notice and forbids selling the fonts alone (see THIRD_PARTY_NOTICES.md)",
   ],
 ]);
 

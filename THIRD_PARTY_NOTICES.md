@@ -43,6 +43,15 @@ Licensed under the SIL Open Font License, Version 1.1. The font files are
 self-hosted from the pinned `@fontsource/major-mono-display` package; that
 package's `LICENSE` file carries the full licence text.
 
+## Instrument Serif
+
+Copyright 2023 The Instrument Serif Project Authors
+(https://github.com/Instrument/instrument-serif).
+
+Licensed under the SIL Open Font License, Version 1.1. The font files are
+self-hosted from the pinned `@fontsource/instrument-serif` package; that
+package's `LICENSE` file carries the full licence text.
+
 ## JetBrains Mono
 
 Copyright 2020 The JetBrains Mono Project Authors
