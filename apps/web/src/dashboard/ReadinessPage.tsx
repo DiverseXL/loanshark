@@ -19,61 +19,63 @@ export function ReadinessPage({ deployment, state }: ReadinessPageProps) {
         <p className="muted">
           Read-only. Nothing on this page sends a transaction, deploys a contract or stores a key.
         </p>
-        <table className="data-table">
-          <tbody>
-            <tr>
-              <th scope="row">Settlement contract</th>
-              <td className="address">{deployment.settlement ?? "not deployed"}</td>
-            </tr>
-            <tr>
-              <th scope="row">Deployment block</th>
-              <td>
-                {deployment.deploymentBlock === null ? (
-                  <span className="unknown-inline">
-                    Unknown: deployment.json has no deploymentBlock, so discovery will not scan from
-                    block zero.
-                  </span>
-                ) : (
-                  deployment.deploymentBlock
-                )}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">EVM chain id</th>
-              <td>{deployment.chainId}</td>
-            </tr>
-            <tr>
-              <th scope="row">Allowlisted tokens</th>
-              <td>
-                {deployment.tokens.length === 0 ? (
-                  "none recorded"
-                ) : (
-                  <ul className="address-list">
-                    {deployment.tokens.map((token) => (
-                      <li key={token.address}>
-                        {token.label} - <code>{token.address}</code> - {token.decimals} decimals
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Discovery</th>
-              <td>
-                {state.data === null
-                  ? "not read yet"
-                  : state.data.status === "unknown"
-                    ? `UNKNOWN: ${state.data.reason}`
-                    : `read; largest accepted log range ${range ?? "unknown"} blocks`}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Money actions</th>
-              <td>{deployed ? "enabled only when state and deadline allow" : "disabled"}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="data-table">
+            <tbody>
+              <tr>
+                <th scope="row">Settlement contract</th>
+                <td className="address">{deployment.settlement ?? "not deployed"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Deployment block</th>
+                <td>
+                  {deployment.deploymentBlock === null ? (
+                    <span className="unknown-inline">
+                      Unknown: deployment.json has no deploymentBlock, so discovery will not scan
+                      from block zero.
+                    </span>
+                  ) : (
+                    deployment.deploymentBlock
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">EVM chain id</th>
+                <td>{deployment.chainId}</td>
+              </tr>
+              <tr>
+                <th scope="row">Allowlisted tokens</th>
+                <td>
+                  {deployment.tokens.length === 0 ? (
+                    "none recorded"
+                  ) : (
+                    <ul className="address-list">
+                      {deployment.tokens.map((token) => (
+                        <li key={token.address}>
+                          {token.label} - <code>{token.address}</code> - {token.decimals} decimals
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Discovery</th>
+                <td>
+                  {state.data === null
+                    ? "not read yet"
+                    : state.data.status === "unknown"
+                      ? `UNKNOWN: ${state.data.reason}`
+                      : `read; largest accepted log range ${range ?? "unknown"} blocks`}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Money actions</th>
+                <td>{deployed ? "enabled only when state and deadline allow" : "disabled"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
       <section className="card" aria-labelledby="owner-heading">
         <h2 id="owner-heading">Owner run</h2>

@@ -254,7 +254,6 @@ export function LenderArea({
     <section className="panel" aria-labelledby="lender-heading">
       <div className="panel-head">
         <h2 id="lender-heading">Lender</h2>
-        <span className="badge">DIANA TESTNET</span>
       </div>
       <p className="muted">
         Requests are sealed to this seal account. Nothing is shown until its signature and the

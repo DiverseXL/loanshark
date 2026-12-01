@@ -99,7 +99,7 @@ describe("the Requests page", () => {
     expect(screen.queryByRole("complementary", { name: "New request" })).toBeNull();
   });
 
-  it("keeps a stale read visible with its reason", () => {
+  it("shows the plain read-failed notice and keeps the reason inside Technical details", () => {
     render(
       <RequestsPage
         state={{
@@ -115,7 +115,15 @@ describe("the Requests page", () => {
         onRequestSent={vi.fn()}
       />,
     );
-    expect(screen.getByText(/STALE:/)).toBeTruthy();
+    expect(screen.getByText("We could not read the network just now.")).toBeTruthy();
+    expect(screen.queryByText(/STALE:/)).toBeNull();
+    expect(screen.queryByText(/UNKNOWN:/)).toBeNull();
     expect(screen.getByText(/the relay refused the read/)).toBeTruthy();
+  });
+
+  it("adds no second navigation landmark and no h1 of its own", () => {
+    renderPage([]);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 });

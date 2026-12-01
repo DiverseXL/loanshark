@@ -109,3 +109,40 @@ describe("the product shell palette", () => {
     }
   });
 });
+
+describe("the Step 14c shell rules", () => {
+  const source = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
+
+  it("keeps the status pill tones exact: neutral, teal, amber, red", () => {
+    expect(CSS).toMatch(/\.status-pill\.offline\s*{[^}]*color:\s*var\(--muted\)/);
+    expect(CSS).toMatch(/\.status-pill\.live\s*{[^}]*color:\s*var\(--teal\)/);
+    expect(CSS).toMatch(/\.status-pill\.wrong-network\s*{[^}]*color:\s*var\(--warn\)/);
+    expect(CSS).toMatch(/\.status-pill\.mismatch\s*{[^}]*color:\s*var\(--danger\)/);
+  });
+
+  it("keeps the footer above a mobile address bar with dvh", () => {
+    expect(CSS).toMatch(/\.shell\s*{[^}]*min-height:\s*100dvh/);
+    expect(CSS).toMatch(/\.shell-sidebar\s*{[^}]*height:\s*100dvh/);
+  });
+
+  it("never lets a page widen the layout viewport", () => {
+    for (const page of [".overview-page", ".loans-page", ".requests-page", ".readiness-page"]) {
+      const escaped = page.replace(/\./g, "\\.");
+      expect(CSS).toMatch(new RegExp(`${escaped}[^{]*\\{[^}]*min-width:\\s*0`));
+    }
+    // The 720px table scrolls inside its own box instead of moving the shell.
+    expect(source("../src/dashboard/ReadinessPage.tsx")).toContain(
+      '<div className="table-scroll">',
+    );
+  });
+
+  it("removes the permanent DIANA TESTNET badge from every page", () => {
+    for (const path of [
+      "../src/App.tsx",
+      "../src/negotiation/BorrowerArea.tsx",
+      "../src/negotiation/LenderArea.tsx",
+    ]) {
+      expect(source(path)).not.toContain("DIANA TESTNET");
+    }
+  });
+});

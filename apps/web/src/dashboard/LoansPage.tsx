@@ -1,23 +1,43 @@
-// Loans: the whole book for this wallet, with role tabs, a state filter and a
-// search over the loan id and the counterparty. Read-only; the rows open the
-// loan detail, where the money actions live behind their own checks.
+// Loans: the whole book for this wallet, with Requests as a tab of the same
+// page (Step 14c, Task 1), role tabs, a state filter and a search over the loan
+// id and the counterparty. Read-only; the rows open the loan detail, where the
+// money actions live behind their own checks.
+//
+// The tab is a pair of links, not a nested <nav>: the shell owns the only
+// navigation landmark on every route. The #/requests route still works and
+// renders this page with the Requests tab selected.
 
 import { attentionItems } from "@loanshark/dashboard-model";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { LoanTable, counterpartyOf } from "./LoanTable.js";
+import { NotConnectedCard } from "./NotConnectedCard.js";
+import { ReadErrorNotice } from "./ReadErrorNotice.js";
 import type { DealsState } from "./useDeals.js";
 
 type RoleTab = "all" | "borrowing" | "lending";
 type StateFilter = "all" | "needs-action" | "active" | "closed";
+type PageView = "loans" | "requests";
 
 const CLOSED = new Set(["Repaid", "Cancelled", "Expired", "Refunded"]);
 
 interface LoansPageProps {
   readonly state: DealsState;
   readonly me: string | null;
+  /** Which tab is open; the #/requests route selects "requests". */
+  readonly view?: PageView;
+  readonly onConnect?: () => void;
+  /** The Requests tab's content, rendered only when that tab is open. */
+  readonly requestsView?: ReactNode;
 }
 
-export function LoansPage({ state, me }: LoansPageProps) {
+export function LoansPage({
+  state,
+  me,
+  view = "loans",
+  onConnect = () => {},
+  requestsView = null,
+}: LoansPageProps) {
   const [tab, setTab] = useState<RoleTab>("all");
   const [filter, setFilter] = useState<StateFilter>("all");
   const [search, setSearch] = useState("");
@@ -48,30 +68,56 @@ export function LoansPage({ state, me }: LoansPageProps) {
     });
   }, [loans, attention, tab, filter, search]);
 
+  // Rule 5: a disconnected wallet sees one card and nothing else.
+  if (me === null) {
+    return (
+      <div className="loans-page">
+        <NotConnectedCard onConnect={onConnect} />
+      </div>
+    );
+  }
+
   return (
     <div className="loans-page">
-      {state.data === null ? (
+      <div className="tab-row page-tabs">
+        <a
+          href="#/loans"
+          className={view === "loans" ? "tab page-tab active" : "tab page-tab"}
+          aria-current={view === "loans" ? "page" : undefined}
+        >
+          Loans
+        </a>
+        <a
+          href="#/requests"
+          className={view === "requests" ? "tab page-tab active" : "tab page-tab"}
+          aria-current={view === "requests" ? "page" : undefined}
+        >
+          Requests
+        </a>
+      </div>
+
+      {view === "requests" ? (
+        requestsView
+      ) : state.data === null ? (
         <section className="card">
-          <h2>{state.loading ? "Reading the chain..." : "Nothing has been read yet"}</h2>
+          <h2>{state.loading ? "Reading the chain..." : "The book has not been read yet"}</h2>
           {state.refreshError !== null && (
-            <div className="notice bad-notice">
-              <strong>UNKNOWN:</strong> {state.refreshError}
-              <button type="button" className="button" onClick={state.refresh}>
-                Retry
-              </button>
-            </div>
+            <ReadErrorNotice
+              reason={state.refreshError}
+              onRetry={state.refresh}
+              busy={state.loading}
+            />
           )}
         </section>
       ) : (
         <section className="card" aria-labelledby="loans-heading">
           <h2 id="loans-heading">Your loans</h2>
           {state.refreshError !== null && (
-            <div className={state.stale ? "notice warn-notice" : "notice bad-notice"}>
-              <strong>{state.stale ? "STALE:" : "UNKNOWN:"}</strong> {state.refreshError}
-              <button type="button" className="button" onClick={state.refresh}>
-                Retry
-              </button>
-            </div>
+            <ReadErrorNotice
+              reason={state.refreshError}
+              onRetry={state.refresh}
+              busy={state.loading}
+            />
           )}
           <div className="tab-row" role="tablist" aria-label="Role">
             {(

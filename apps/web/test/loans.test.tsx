@@ -87,7 +87,10 @@ describe("the Loans page", () => {
     expect(screen.getAllByRole("row").length).toBe(4);
     expect(screen.getAllByText("Active").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("Closed").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole("link").length).toBe(3);
+    const detailLinks = screen
+      .getAllByRole("link")
+      .filter((link) => (link.getAttribute("href") ?? "").startsWith("#/loans/0x"));
+    expect(detailLinks.length).toBe(3);
   });
 
   it("filters by role tab and marks the selected tab", () => {
@@ -122,12 +125,48 @@ describe("the Loans page", () => {
     expect(screen.getAllByRole("row").length).toBe(3);
   });
 
-  it("says to connect a wallet when none is connected", () => {
-    render(<LoansPage state={state(DEALS)} me={null} />);
-    expect(screen.getByText(/Connect your QoreX wallet to read your loans/)).toBeTruthy();
+  it("shows only the connect card when no wallet is connected", () => {
+    render(<LoansPage state={state(DEALS)} me={null} onConnect={vi.fn()} />);
+    expect(screen.getByText("Connect your wallet to get started")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect QoreX wallet" })).toBeTruthy();
+    // No tabs, no table and none of the old empty-state wording.
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Requests" })).toBeNull();
+    expect(screen.queryByText(/not been read yet/)).toBeNull();
+    expect(screen.queryByText(/There is no readable connected wallet/)).toBeNull();
+    expect(screen.queryAllByRole("row").length).toBe(0);
   });
 
-  it("shows the unknown state with a retry when discovery failed", () => {
+  it("renders Requests as a tab and keeps the Requests route content", () => {
+    render(
+      <LoansPage
+        state={state(DEALS)}
+        me={W}
+        view="requests"
+        requestsView={<p>Mock requests tab</p>}
+      />,
+    );
+    const tab = screen.getByRole("link", { name: "Requests" });
+    expect(tab.getAttribute("href")).toBe("#/requests");
+    expect(tab.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Mock requests tab")).toBeTruthy();
+    expect(screen.queryByText("Your loans")).toBeNull();
+  });
+
+  it("does not render the Requests content on the Loans tab", () => {
+    render(
+      <LoansPage
+        state={state(DEALS)}
+        me={W}
+        view="loans"
+        requestsView={<p>Mock requests tab</p>}
+      />,
+    );
+    expect(screen.queryByText("Mock requests tab")).toBeNull();
+    expect(screen.getByRole("link", { name: "Loans" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("shows the plain read-failed notice with the reason inside Technical details", () => {
     const refresh = vi.fn();
     render(
       <LoansPage
@@ -140,8 +179,40 @@ describe("the Loans page", () => {
         me={W}
       />,
     );
-    expect(screen.getByText(/UNKNOWN:/)).toBeTruthy();
+    expect(screen.getByText("We could not read the network just now.")).toBeTruthy();
+    expect(screen.queryByText(/UNKNOWN:/)).toBeNull();
+    const details = screen.getByText("Technical details").closest("details");
+    expect((details as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByText("eth_getLogs failed")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("adds no second navigation landmark and no h1 of its own", () => {
+    render(<LoansPage state={state(DEALS)} me={W} />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("keeps developer jargon out of the visible Loans page text", () => {
+    render(<LoansPage state={state(DEALS)} me={W} />);
+    const visible = document.body.textContent ?? "";
+    for (const word of [
+      "seal",
+      "binding",
+      "KEM",
+      "ML-DSA",
+      "ML-KEM",
+      "EIP-6963",
+      "calldata",
+      "loanId",
+      "commitment",
+      "envelope",
+      "relay",
+      "identity",
+      "UNKNOWN",
+    ]) {
+      expect(visible.toLowerCase()).not.toContain(word.toLowerCase());
+    }
   });
 });

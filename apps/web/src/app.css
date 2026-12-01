@@ -3024,6 +3024,31 @@ body {
   gap: 18px;
 }
 
+/* A page cannot widen the layout viewport. Wide tables scroll inside their own
+   box, so the sidebar and the footer keep their place at every width. */
+.overview-page,
+.loans-page,
+.requests-page,
+.readiness-page {
+  min-width: 0;
+}
+
+.readiness-page > * {
+  min-width: 0;
+}
+
+.table-scroll {
+  min-width: 0;
+}
+
+.requests-page .request-row > div {
+  min-width: 0;
+}
+
+.requests-page .request-row code {
+  overflow-wrap: anywhere;
+}
+
 .product-shell .button,
 .product-shell button {
   transition:
@@ -3190,6 +3215,8 @@ body {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
+  /* dvh keeps the footer above a mobile browser's address bar. */
+  min-height: 100dvh;
 }
 
 .shell-sidebar {
@@ -3203,6 +3230,7 @@ body {
   top: 0;
   align-self: start;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
 }
 
@@ -3235,7 +3263,9 @@ body {
 }
 
 .shell-nav {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 2px;
 }
 
@@ -3273,6 +3303,38 @@ body {
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
+}
+
+/* The collapsed developer group sits at the bottom of the sidebar nav, above
+   the wallet. It is closed unless an advanced route is open. */
+.shell-advanced {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.shell-advanced-summary {
+  cursor: pointer;
+  padding: 4px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shell-advanced-links {
+  display: grid;
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.shell-advanced-note {
+  margin: 4px 0 8px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .shell-wallet {
@@ -3365,12 +3427,20 @@ body {
   background: currentColor;
 }
 
+/* The pill tones are exact: neutral when there is no wallet, teal for the
+   live testnet, amber for the wrong network, red only for the wrong account. */
+.status-pill.offline {
+  color: var(--muted);
+  border-color: var(--line);
+}
+
 .status-pill.live {
-  color: var(--ink);
+  color: var(--teal);
+  border-color: var(--teal);
 }
 
 .status-pill.live .status-dot {
-  background: var(--accent);
+  background: var(--teal);
 }
 
 .status-pill.wrong-network {
@@ -3683,6 +3753,22 @@ body {
 }
 
 .tab[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+/* Requests is a tab of the Loans page (Step 14c). These are links, so the
+   active tab is marked with aria-current rather than aria-selected. */
+.page-tabs {
+  margin-bottom: 24px;
+}
+
+.tab.page-tab {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.tab.page-tab[aria-current="page"] {
   color: var(--ink);
   border-bottom-color: var(--accent);
 }

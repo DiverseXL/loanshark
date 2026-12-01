@@ -7,7 +7,13 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppShell, NAV, type WalletView } from "../src/shell/AppShell.js";
+import {
+  ADVANCED_NAV,
+  AppShell,
+  NAV,
+  PRIMARY_NAV,
+  type WalletView,
+} from "../src/shell/AppShell.js";
 
 const wallet: WalletView = {
   connected: true,
@@ -65,7 +71,7 @@ describe("the one shell", () => {
     expect(NAV.map((entry) => entry.label)).toEqual([
       "Home",
       "Loans",
-      "Setup details",
+      "Setup",
       "Diagnostics",
       "Readiness",
       "Privacy details",
@@ -75,6 +81,26 @@ describe("the one shell", () => {
     }
     const active = screen.getByRole("link", { name: /Home/ });
     expect(active.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("has exactly two primary items and one collapsed Advanced group", () => {
+    renderShell("overview");
+    expect(PRIMARY_NAV.map((entry) => entry.label)).toEqual(["Home", "Loans"]);
+    expect(ADVANCED_NAV.map((entry) => entry.label)).toEqual([
+      "Setup",
+      "Diagnostics",
+      "Readiness",
+      "Privacy details",
+    ]);
+    const group = screen.getByText("Advanced").closest("details");
+    expect(group).not.toBeNull();
+    expect((group as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByText("For developers and reviewers.")).toBeTruthy();
+    for (const entry of ADVANCED_NAV) {
+      expect(screen.getAllByRole("link", { name: entry.label }).length).toBe(1);
+    }
+    // The Requests item is no longer in the sidebar: it is a tab of Loans.
+    expect(screen.queryByRole("link", { name: "Requests" })).toBeNull();
   });
 
   it("shows the wallet, network and money honestly without banned words", () => {

@@ -230,7 +230,6 @@ export function BorrowerArea({
     <section className="panel" aria-labelledby="borrower-heading">
       <div className="panel-head">
         <h2 id="borrower-heading">Borrower</h2>
-        <span className="badge">DIANA TESTNET</span>
       </div>
       <p className="muted">
         One borrower, one lender. The request is sealed to the lender&apos;s seal account. The relay

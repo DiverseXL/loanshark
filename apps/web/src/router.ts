@@ -5,7 +5,7 @@
 //   #/                 the landing page
 //   #/privacy          the full privacy reference (one row per action)
 //   #/overview         the role-aware dashboard
-//   #/requests         negotiations not yet on chain
+//   #/requests         negotiations not yet on chain (the Requests tab of Loans)
 //   #/setup            wallet, seal account and negotiation setup
 //   #/loans            the loan list
 //   #/loans/:id        one loan, role-aware (or a negotiation by requestId)
@@ -31,7 +31,7 @@ export type Route =
 export const ROUTES: ReadonlyArray<{ readonly hash: string; readonly label: string }> = [
   { hash: "#/overview", label: "Home" },
   { hash: "#/loans", label: "Loans" },
-  { hash: "#/setup", label: "Setup details" },
+  { hash: "#/setup", label: "Setup" },
   { hash: "#/diagnostics", label: "Diagnostics" },
   { hash: "#/readiness", label: "Readiness" },
   { hash: "#/privacy", label: "Privacy details" },

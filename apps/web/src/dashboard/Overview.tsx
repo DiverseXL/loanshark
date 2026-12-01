@@ -19,6 +19,7 @@ import type { DeploymentConfig } from "../negotiation/deployment.js";
 import type { NegotiationDeps } from "../negotiation/session.js";
 import { loanHref } from "../router.js";
 import { NotConnectedCard } from "./NotConnectedCard.js";
+import { ReadErrorNotice } from "./ReadErrorNotice.js";
 import { SetupWizard } from "./SetupWizard.js";
 import type { DealsState } from "./useDeals.js";
 
@@ -222,16 +223,7 @@ export function Overview({
 
       {/* Network read error notice */}
       {refreshError !== null && (
-        <div className="notice bad-notice" role="alert">
-          <p>We could not read the network just now.</p>
-          <button type="button" className="button" onClick={refresh} disabled={loading}>
-            Retry
-          </button>
-          <details className="tech-details">
-            <summary>Technical details</summary>
-            <code>{refreshError}</code>
-          </details>
-        </div>
+        <ReadErrorNotice reason={refreshError} onRetry={refresh} busy={loading} />
       )}
 
       <div className="dash-row">

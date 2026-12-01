@@ -145,7 +145,6 @@ function Panel({ id, title, raw, children }: PanelProps) {
     <section className="panel" aria-labelledby={id}>
       <div className="panel-head">
         <h2 id={id}>{title}</h2>
-        <span className="badge">DIANA TESTNET</span>
       </div>
       {children}
       <details className="raw">
@@ -573,7 +572,7 @@ export function App() {
     overview: "HOME",
     loans: "LOANS",
     requests: "LOANS / REQUESTS",
-    setup: "ADVANCED / SETUP DETAILS",
+    setup: "ADVANCED / SETUP",
     diagnostics: "ADVANCED / DIAGNOSTICS",
     readiness: "ADVANCED / READINESS",
   };
@@ -700,9 +699,30 @@ export function App() {
           relayUrl={RELAY_URL}
         />
       )}
-      {route.name === "loans" && (
+      {(route.name === "loans" || route.name === "requests") && (
         <Suspense fallback={<p className="muted">Loading your loans...</p>}>
-          <LoansPage state={dealsState} me={address} />
+          <LoansPage
+            state={dealsState}
+            me={address}
+            view={route.name === "requests" ? "requests" : "loans"}
+            onConnect={() => {
+              setDisconnected(false);
+              setRefreshKey((value) => value + 1);
+            }}
+            requestsView={
+              route.name === "requests" ? (
+                <RequestsPage
+                  state={dealsState}
+                  deps={negotiationDeps}
+                  deployment={deployment}
+                  walletAddress={address}
+                  walletEvm={localEvm}
+                  sentRequests={sentRequests}
+                  onRequestSent={(request) => setSentRequests((current) => [...current, request])}
+                />
+              ) : null
+            }
+          />
         </Suspense>
       )}
 
@@ -739,18 +759,6 @@ export function App() {
           onIdentityChange={setIdentity}
           deps={negotiationDeps}
           accountMismatch={identityState.status === "account-mismatch"}
-        />
-      )}
-
-      {route.name === "requests" && (
-        <RequestsPage
-          state={dealsState}
-          deps={negotiationDeps}
-          deployment={deployment}
-          walletAddress={address}
-          walletEvm={localEvm}
-          sentRequests={sentRequests}
-          onRequestSent={(request) => setSentRequests((current) => [...current, request])}
         />
       )}
 

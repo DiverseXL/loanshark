@@ -3,8 +3,8 @@
 // A 240px sidebar with the wordmark, exactly two primary items (Home and Loans),
 // a collapsed Advanced group at the bottom, and the wallet; a header with a mono
 // breadcrumb, a serif page title, a status pill and the refresh control; a banner
-// slot for notices. Setup, Diagnostics and Readiness render inside this shell, so
-// exactly one navigation landmark and one h1 exist per route.
+// slot for notices. Setup, Diagnostics, Readiness and Privacy details render
+// inside this shell, so exactly one navigation landmark and one h1 exist per route.
 
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ export const PRIMARY_NAV: readonly NavEntry[] = [
 ];
 
 export const ADVANCED_NAV: readonly NavEntry[] = [
-  { key: "setup", href: "#/setup", label: "Setup details" },
+  { key: "setup", href: "#/setup", label: "Setup" },
   { key: "diagnostics", href: "#/diagnostics", label: "Diagnostics" },
   { key: "readiness", href: "#/readiness", label: "Readiness" },
   { key: "privacy", href: "#/privacy", label: "Privacy details" },
@@ -249,6 +249,7 @@ export function AppShell({
 
             <details className="shell-advanced" open={isAdvancedActive}>
               <summary className="shell-advanced-summary">Advanced</summary>
+              <p className="shell-advanced-note">For developers and reviewers.</p>
               <div className="shell-advanced-links">
                 {ADVANCED_NAV.map((entry) => (
                   <a

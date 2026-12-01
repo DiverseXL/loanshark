@@ -9,6 +9,7 @@ import { BorrowerArea } from "../negotiation/BorrowerArea.js";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
 import { LenderArea } from "../negotiation/LenderArea.js";
 import type { NegotiationDeps } from "../negotiation/session.js";
+import { ReadErrorNotice } from "./ReadErrorNotice.js";
 import type { DealsState } from "./useDeals.js";
 
 interface RequestsPageProps {
@@ -134,14 +135,16 @@ export function RequestsPage({
 
       {state.data === null ? (
         <p className="reading">
-          {state.loading ? "Reading the relay..." : "Nothing has been read yet."}
+          {state.loading ? "Reading the relay..." : "The relay has not been read yet."}
         </p>
       ) : (
         <>
           {state.refreshError !== null && (
-            <div className="notice warn-notice">
-              <strong>{state.stale ? "STALE:" : "UNKNOWN:"}</strong> {state.refreshError}
-            </div>
+            <ReadErrorNotice
+              reason={state.refreshError}
+              onRetry={state.refresh}
+              busy={state.loading}
+            />
           )}
           <section className="card" aria-labelledby="received-heading">
             <h2 id="received-heading">Received</h2>
