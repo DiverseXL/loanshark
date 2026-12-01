@@ -4,6 +4,23 @@ No release has been made. The project is built one phase at a time and each entr
 
 ## Unreleased
 
+### Step 14c: minimal simplification
+
+Changed:
+
+- The sidebar keeps two primary items, Home and Loans. Setup, Diagnostics, Readiness and Privacy details move into one collapsed Advanced group at the bottom with the line "For developers and reviewers."
+- Requests is now a tab of the Loans page. `#/requests` still works and selects that tab.
+- A disconnected wallet sees the single "Connect your wallet to get started" card on Home and Loans, and no KPI cards or empty-read wording.
+- The status pill has four exact tones: neutral "Not connected", teal "Connected - Diana testnet", amber "Wrong network", and red only for "Wrong account selected in QoreX".
+- `apps/web/src/dashboard/ReadErrorNotice.tsx`: a failed read shows "We could not read the network just now." with a Retry button and the raw reason inside a collapsed Technical details block, replacing the UNKNOWN and STALE prefixes on the dashboard pages.
+- The permanent red DIANA TESTNET badge is removed from the diagnostics panels and both negotiation forms.
+- Layout: the Readiness table scrolls inside its own card and the pages cannot widen the layout viewport at 390 px, so the sidebar and the footer keep their place. The shell uses `100dvh` so the footer is not hidden behind a mobile address bar.
+- Eight headless Chrome captures in `docs/evidence/phase-14c-screens/` and the result file.
+
+Not verified:
+
+- The connected pill tones and the identity-mismatch banner were not observed in a browser; no transaction or signature was made. The owner visual check remains PENDING in `docs/evidence/phase-14b-owner-checklist.md`.
+
 ### Step 14b: dashboard visual revamp and shell fix
 
 Added:

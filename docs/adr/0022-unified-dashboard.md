@@ -150,3 +150,25 @@ Step 14b keeps every decision above and adds presentation-only rules:
 - The CSS budget rises from 48 KiB to 60 KiB because the redesigned shell adds
   the sidebar, header, KPI, table and responsive rules. The measured CSS is
   54,989 bytes (recorded in `docs/evidence/phase-14b-result.md`).
+
+## Addendum: Step 14c simplification
+
+Step 14c keeps every decision above and narrows the shell:
+
+- The sidebar has two primary items, Home (`#/overview`) and Loans
+  (`#/loans`). Setup, Diagnostics, Readiness and Privacy details live in one
+  collapsed `<details>` group at the bottom of the navigation with the note
+  "For developers and reviewers."; it opens automatically while an advanced
+  route is active.
+- Requests is a tab of the Loans page, built from two links
+  (`#/loans`, `#/requests`). The route stays deep-linkable and the tab adds no
+  second `<nav>` landmark, so `#/requests` still renders inside the one shell.
+- A disconnected wallet sees one connect card on Home and Loans, never KPI
+  cards, empty-read wording or an account error for a wallet that is not there.
+- The status pill has four exact tones: neutral, teal, amber and red, red only
+  for a wrong account selected in QoreX.
+- A failed read is one plain sentence, a Retry button and the raw reason inside
+  a collapsed Technical details block. The internal `UNKNOWN` and `STALE`
+  prefixes stay off the visible dashboard pages.
+- A page may not widen the layout viewport. Wide tables scroll inside their own
+  box; this is what keeps the sidebar and the footer in place at 390 px.
