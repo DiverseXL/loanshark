@@ -141,7 +141,10 @@ Step 14b keeps every decision above and adds presentation-only rules:
   32/48 spacing scale, a 240px sidebar and a 1180px content width. Borders only;
   no shadows, gradients, decorative icons or entrance motion.
 - Instrument Serif 400 (latin woff2 only) is self-hosted for page titles and
-  KPI values; Major Mono Display is used only for the wordmark.
+  KPI values; Major Mono Display is used only for the wordmark; JetBrains Mono
+  400 and 600 cover body text and labels. Those four faces are the complete
+  set, and `scripts/check-web-bundle.mjs` asserts exactly four emitted woff2
+  files, so adding a face fails the bundle check instead of shipping silently.
 - The shell renders exactly one navigation landmark and one h1 per product
   route. `LoanArea` keeps the loan detail only; the Loans list is its own page.
 - The CSS budget rises from 48 KiB to 60 KiB because the redesigned shell adds
