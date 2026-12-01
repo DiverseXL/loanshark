@@ -3,7 +3,8 @@
 Date: 2026-12-01. First run: CI run 6, push to `main` at
 `7bcf2ed1a97b04a4c55052390577ce968bcc5d1c`, workflow run 46580302737. Both jobs failed.
 Second run: run 46662100554 at `5caab22`. The secret-scan job passed; the typecheck job
-failed again on the same class of cause, recorded below.
+failed again on the same class of cause, recorded below. Third run: run 46664475446 at
+`801e4e1`. Both jobs passed.
 
 The failure text below is from the run's own step logs, fetched read-only from the
 GitHub Actions API with the owner's authenticated `gh` CLI. The log bodies pasted into
@@ -121,14 +122,26 @@ published `gitleaks_8.30.1_checksums.txt`. That checksum file is fetched over TL
 not anchored to a second, independent source, which is why the workflow pins a literal
 SHA-256 rather than relying on it.
 
+## Third run: both jobs green
+
+Run 46664475446 at `801e4e1`, 2026-12-01, from the run's own logs:
+
+- `format, lint, typecheck, test` passed every step, 118 s, including the steps that had
+  never run remotely: `pnpm test` (`536 passed (1 skipped)` for vitest and
+  `72 passing (72 nodejs)` for Hardhat), `pnpm test-counts`
+  (`vitest 536 passed (1 skipped), hardhat 72 passing`) and `pnpm docs:check`
+  (`all documented paths exist, every evidence file is listed, every count matches`).
+  The counts match the local run exactly.
+- `secret scan` passed, 4 s: gitleaks 8.30.1, `138 commits scanned`, `no leaks found`.
+- Remaining annotation, not a failure: GitHub warns that `actions/checkout` targets
+  Node.js 20 and is being forced onto Node.js 24. The pins were not changed by this work.
+
 ## What this does not prove
 
-- CI is **not** known to be green. Run 46662100554 confirmed the secret-scan job passes in
-  CI and the typecheck step still failed; the corrected fix has been verified locally with
-  `pnpm typecheck` run first in a clone with no `dist/`, but only a further run can confirm
-  green.
-- The `pnpm docs:check` and `pnpm test-counts` steps never ran in run 6, so their first
-  remote result is still unseen. They pass locally on the clean clone.
+- Run 46664475446 is green for both jobs, but a green result covers one commit. Any later
+  commit is verified only by its own run.
+- The `pnpm docs:check` and `pnpm test-counts` steps were skipped in run 6 and first ran
+  remotely in run 46664475446, where they passed.
 - `pnpm lint` exits 0 while reporting 106 warnings. That is the existing biome
   configuration and was not changed here.
 - No mnemonic, private key or seed phrase was read, printed or stored during this work.
