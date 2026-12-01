@@ -253,6 +253,41 @@ describe("Overview: Needs your action and Your loans", () => {
   });
 });
 
+describe("Overview: plain language", () => {
+  const BANNED = [
+    "seal",
+    "binding",
+    "KEM",
+    "ML-DSA",
+    "ML-KEM",
+    "EIP-6963",
+    "calldata",
+    "loanId",
+    "commitment",
+    "envelope",
+    "relay",
+    "identity",
+    "UNKNOWN",
+  ];
+
+  const expectNoJargon = () => {
+    const visible = (document.body.textContent ?? "").toLowerCase();
+    for (const word of BANNED) {
+      expect(visible, `banned word: ${word}`).not.toContain(word.toLowerCase());
+    }
+  };
+
+  it("keeps developer jargon out of the visible Home text when disconnected", () => {
+    renderOverview([], { me: null, setup: { ...setupUnfinished, walletConnected: false } });
+    expectNoJargon();
+  });
+
+  it("keeps developer jargon out of the visible Home text when setup is finished", () => {
+    renderOverview([deal()]);
+    expectNoJargon();
+  });
+});
+
 describe("Overview: Rule 7 exact state language", () => {
   it("shows exact contract not deployed text", () => {
     renderOverview([deal()], {

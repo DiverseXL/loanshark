@@ -99,6 +99,7 @@ the measured widths above.
 
 ## Tests added or changed (MOCK data, labelled)
 
+- `apps/web/test/overview.test.tsx`: two new cases assert the banned jargon is absent from the visible Home text when disconnected and when setup is finished (15 tests; the other 13 unchanged).
 - `apps/web/test/shell.test.tsx`: NAV now lists Home, Loans, Setup,
   Diagnostics, Readiness, Privacy details; a new case asserts exactly two
   primary items, one collapsed Advanced `<details>` with the note and four
@@ -115,23 +116,23 @@ the measured widths above.
   tones, the `100dvh` rules, the four page `min-width: 0` rules plus the
   Readiness `.table-scroll` wrapper, and that `DIANA TESTNET` is gone from the
   three sources that had it (9 tests).
-- `apps/web/test/overview.test.tsx` was not changed; its exact-text cases for
-  the not-connected card, the undeployed notice and the read-failed notice all
-  still pass against the shared notice.
+- The Overview exact-text cases for the not-connected card, the undeployed
+  notice and the read-failed notice were not changed and still pass against the
+  shared notice.
 
 ## Commands run (exact results)
 
 | Command | Result |
 |---|---|
-| `pnpm test` | exit 0. vitest: **534 passed, 1 skipped** in 57 files. Hardhat in-process: **72 passing**. |
-| `node scripts/test-counts.mjs` | `test counts: vitest 534 passed (1 skipped), hardhat 72 passing` |
+| `pnpm test` | exit 0. vitest: **536 passed, 1 skipped** in 57 files. Hardhat in-process: **72 passing**. |
+| `node scripts/test-counts.mjs` | `test counts: vitest 536 passed (1 skipped), hardhat 72 passing` |
 | `pnpm lint` | exit 0. `Checked 245 files`. `Found 106 warnings. Found 146 infos.` No errors. |
 | `pnpm typecheck` | exit 0 (all packages). |
 | `pnpm format:check` | exit 0. `Checked 245 files in 755ms.` |
 | `pnpm docs:check` | exit 0. `docs checker: 78 markdown files`; `all documented paths exist, every evidence file is listed, every count matches`. |
 | `pnpm licence-check` | not rerun in this step; no dependency changed. |
-| `node scripts/check-web-bundle.mjs` | `bundle check passed`. Entry chunk 637,844 bytes (budget 696,320), async 139,736, all js 777,580 (budget 921,600), html 1,279 (budget 4,096), exactly four woff2 faces. |
-| `cd apps/web && pnpm build` | succeeded. `ReadErrorNotice-D0ATX_MG.js` 476 bytes; CSS 54.99 kB. |
+| `node scripts/check-web-bundle.mjs` | `bundle check passed`. Entry chunk 637,844 bytes (budget 696,320), async 139,736, all js 777,580 (budget 921,600), CSS 55,965 (budget 61,440), html 1,279 (budget 4,096), exactly four woff2 faces. |
+| `cd apps/web && pnpm build` | succeeded; the emitted chunk sizes and the four woff2 faces are the ones listed by the bundle check above. |
 
 ## NOT BUILT
 
