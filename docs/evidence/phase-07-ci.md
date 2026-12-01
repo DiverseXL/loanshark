@@ -1,7 +1,9 @@
 # CI run 6: diagnosis and local reproduction
 
-Date: 2026-12-01. Run: CI run 6, push to `main` at `7bcf2ed1a97b04a4c55052390577ce968bcc5d1c`,
-workflow run 46580302737. Both jobs failed.
+Date: 2026-12-01. First run: CI run 6, push to `main` at
+`7bcf2ed1a97b04a4c55052390577ce968bcc5d1c`, workflow run 46580302737. Both jobs failed.
+Second run: run 46662100554 at `5caab22`. The secret-scan job passed; the typecheck job
+failed again on the same class of cause, recorded below.
 
 The failure text below is from the run's own step logs, fetched read-only from the
 GitHub Actions API with the owner's authenticated `gh` CLI. The log bodies pasted into
@@ -30,9 +32,26 @@ resolved read-only (checkout and setup-node are `v4` commit SHAs; pnpm/action-se
 `actions/checkout` already uses `fetch-depth: 0` on the secret-scan job, and the run
 scanned 134 commits.
 
-Fix: the root `typecheck` script now runs `pnpm build:packages` first, which builds the
-workspace packages in pnpm's topological order. This is the same prerequisite the root
-`test` script and the `pretypecheck` hooks in `apps/web` already relied on.
+First fix attempt: the root `typecheck` script ran `pnpm -r --filter "./packages/*" --if-present build`
+first. That was wrong. Run 46662100554 pushed it and the step failed again, on a second
+member of the same class:
+
+```
+packages/relay-client build: src/client.ts(399,33): error TS2307: Cannot find module '@loanshark/api' or its corresponding type declarations.
+packages/relay-client build: src/types.ts(14,8): error TS2307: Cannot find module '@loanshark/api' or its corresponding type declarations.
+```
+
+`packages/relay-client` imports `@loanshark/api`, which is an app under `apps/api`, so a
+filter limited to `packages/*` never built it. The first attempt's local check had run
+`pnpm build` before `pnpm typecheck` in the same clone, so the missing `apps/api/dist`
+was already there and the gap was hidden. That is a defect in how the first check was
+run, not in the repository: the clean-clone sequence must run `pnpm typecheck` first.
+
+Final fix: the root `typecheck` script runs `pnpm build` first, which builds every
+workspace project that has a build script, in pnpm's topological order, so no
+cross-project declaration can be missing whatever the dependency direction. This is the
+same prerequisite the root `test` script and the `pretypecheck` hooks in `apps/web`
+already relied on.
 
 ## Job "secret scan"
 
@@ -71,7 +90,15 @@ exists only in the discarded clone and was never pushed.
 
 ## Local reproduction
 
-Clean clone of the committed tree (`15e2a8a`), Windows, bash, then:
+Clean clone of the committed tree, Windows, bash. The first pass below was taken at
+`15e2a8a` and is retained as run; the corrected check ran `pnpm typecheck` first, in a
+clone with no `dist/` anywhere:
+
+| Command (first in a fresh clone) | Result |
+|---|---|
+| `pnpm typecheck` | passed, exit 0, then `pnpm test`, `pnpm test-counts`, `pnpm docs:check` and the bundle check all passed |
+
+Ordered table at `15e2a8a`:
 
 | Command | Result |
 |---|---|
@@ -96,8 +123,10 @@ SHA-256 rather than relying on it.
 
 ## What this does not prove
 
-- CI is **not** known to be green. These fixes have only run locally; no GitHub run has
-  happened since. The owner pushes, and only the owner's next run can confirm green.
+- CI is **not** known to be green. Run 46662100554 confirmed the secret-scan job passes in
+  CI and the typecheck step still failed; the corrected fix has been verified locally with
+  `pnpm typecheck` run first in a clone with no `dist/`, but only a further run can confirm
+  green.
 - The `pnpm docs:check` and `pnpm test-counts` steps never ran in run 6, so their first
   remote result is still unseen. They pass locally on the clean clone.
 - `pnpm lint` exits 0 while reporting 106 warnings. That is the existing biome
