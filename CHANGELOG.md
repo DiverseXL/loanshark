@@ -15,11 +15,12 @@ Changed:
 - `apps/web/src/dashboard/ReadErrorNotice.tsx`: a failed read shows "We could not read the network just now." with a Retry button and the raw reason inside a collapsed Technical details block, replacing the UNKNOWN and STALE prefixes on the dashboard pages.
 - The permanent red DIANA TESTNET badge is removed from the diagnostics panels and both negotiation forms.
 - Layout: the Readiness table scrolls inside its own card and the pages cannot widen the layout viewport at 390 px, so the sidebar and the footer keep their place. The shell uses `100dvh` so the footer is not hidden behind a mobile address bar.
+- Deployment readiness: the built app can now load its runtime `deployment.json` (`connect-src` includes `'self'`), and `scripts/write-deployment-config.mjs` accepts the deploy panel's hex `chainIds.evm` and hex `blockNumber`. The owner's Diana deployment is verified read-only against the bytecode manifest (11 PASS in `docs/evidence/phase-14c-verify.md`), and the Readiness page shows the settlement contract, block 10877452, chain 9800 and the tUSD and fUSD allowlist entries.
 - Eight headless Chrome captures in `docs/evidence/phase-14c-screens/` and the result file.
 
 Not verified:
 
-- The connected pill tones and the identity-mismatch banner were not observed in a browser; no transaction or signature was made. The owner visual check remains PENDING in `docs/evidence/phase-14b-owner-checklist.md`.
+- The connected pill tones and the identity-mismatch banner were not observed in a browser; no transaction or signature was made. No live loan exists yet: with no wallet, discovery stays "not read yet". The owner visual check remains PENDING in `docs/evidence/phase-14b-owner-checklist.md`.
 
 ### Step 14b: dashboard visual revamp and shell fix
 

@@ -32,3 +32,11 @@ touch `font-src`.
 `apps/web/test/landing-static.test.ts` asserts that the built `index.html`
 contains `font-src 'self'`, contains no `'unsafe-eval'` and no remote font host,
 and that the three font files exist in `dist/assets`.
+
+## Change after Step 14c (2026-12-01)
+
+Step 14c added `'self'` to `connect-src`. The policy above blocked the
+same-origin `fetch("/deployment.json")` in the built app, so the runtime deployment
+config never loaded. The current policy is in `apps/web/index.html` and is
+asserted by `apps/web/test/hygiene.test.ts`; the blocks above are the Step 12
+record and are left as they were written.

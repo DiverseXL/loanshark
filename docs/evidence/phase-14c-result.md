@@ -91,14 +91,89 @@ reader scrolls the table sideways. That is intended: the alternative was a
 smaller font or a card layout, which this step did not build.
 
 Screenshots: `docs/evidence/phase-14c-screens/` (eight captures, four routes at
-1440x900 and 390x844, 388 KiB total). They were taken by a CDP script against
+1440x900 and 390x844). The Readiness pair was retaken after the deployment
+config fix below and shows the deployed state. They were taken by a CDP script against
 the built `dist` served by `vite preview`; headless Chrome clamps
 `--window-size` to 500 px, so the 390 px captures use
 `Emulation.setDeviceMetricsOverride` (390x844, mobile). The same script printed
 the measured widths above.
 
+## Deployment readiness fix (owner report)
+
+After this step the owner reported the Readiness page still saying "not
+deployed" and supplied the deployment record. The record is byte-for-byte the
+one already committed as `docs/evidence/phase-06-owner-deploy.json`, so no
+second evidence file was added. Three real defects were found; the config file
+alone was not one of them.
+
+1. **The CSP blocked the runtime config.** `connect-src` listed the REST host,
+   the EVM host and the loopback relay but not `'self'`, so in the built app
+   `fetch("/deployment.json")` was refused by the browser and
+   `loadDeploymentConfig` fell back to `NOT_DEPLOYED` on every load. Confirmed
+   in headless Chrome: "Connecting to .../deployment.json violates the
+   following Content Security Policy directive: connect-src ...". Fixed in
+   `apps/web/index.html`; `apps/web/test/hygiene.test.ts` now requires `'self'`
+   in that list.
+2. **`scripts/write-deployment-config.mjs` refused a valid panel record.** It
+   compared `chainIds.evm` to the integer 9800, but the panel writes `"0x2648"`,
+   so every real record was rejected before any write. A `toChainId` helper now
+   accepts a number, a `0x` hex string or a decimal string.
+3. **The same script lost the deployment block.** It required
+   `transactions[].blockNumber` to be a number, but the panel writes a hex
+   quantity (`"0xa5fa0c"`), so `deploymentBlock` would always have been null.
+   A `toBlockNumber` helper now parses the hex value.
+
+`scripts/verify-deployment.mjs` was also corrected: its report template called
+every filled file OWNER-SUPPLIED, which is false for a read-only run made by the
+assistant. It now says the caller note names who ran it.
+
+Verification run (read-only; `eth_chainId`, `eth_getCode`, `eth_call` only):
+
+```
+node scripts/verify-deployment.mjs --testusd 0x36fa...6493   --settlement 0x3f6a...921c --owner 0xBDbE...882c   --out docs/evidence/phase-14c-verify.md --note "read-only verification ..."
+```
+
+exit 0, `ALL CHECKS PASSED`, 11 PASS lines: chain id `0x2648`; the TestUSD
+runtime hash `0x9a2ed169...c044e7` and the LoanSettlement runtime hash
+`0xd61354af...01c3c5` both equal the manifest; `allowedTokens()` is
+`[TestUSD, fUSD]` in that order; `MINIMUM_CLAIM_WINDOW` is 3600; TestUSD reports
+name "LOANSHARK Test USD", symbol "tUSD" and 6 decimals; both owner balances were
+read (1,000,000,000 base units of tUSD, 0 of fUSD; no threshold asserted). The
+report is `docs/evidence/phase-14c-verify.md` and names manifest commit
+`ec7563ffd6612c1344a8f76e25eb0af43d902d24`.
+
+The writer then ran the verifier itself and wrote
+`apps/web/public/deployment.json`:
+
+```json
+{
+  "format": "loanshark-deployment-config-v1",
+  "chainId": 9800,
+  "settlement": "0x3f6ae4e13f7af75a849d39c94f663f3ddf6c921c",
+  "deploymentBlock": 10877452,
+  "tokens": [
+    { "label": "tUSD", "address": "0x36fa33c5b4ee1642250da49243b87112faec6493", "decimals": 6 },
+    { "label": "fUSD", "address": "0x97143B771D34ddb9130b807b135Ae675A5a963CA", "decimals": 6 }
+  ]
+}
+```
+
+Token symbol and decimals were read from the chain by the script; no address or
+decimals were typed by hand. `deploymentBlock` is the settlement deployment block
+`0xa5fa0c` (10877452), which is where discovery starts.
+
+After the rebuild the Readiness page shows the settlement address, block
+10877452, chain 9800, both allowlisted tokens, and "Money actions: enabled only
+when state and deadline allow". Discovery still reads "not read yet" until a
+wallet is connected, which is the honest state with no wallet. The two Readiness
+screenshots in `docs/evidence/phase-14c-screens/` were retaken in that state.
+
+The owner record's account and its four transaction hashes are still
+OWNER-SUPPLIED; this repository sent no transaction and signed nothing.
+
 ## Tests added or changed (MOCK data, labelled)
 
+- `apps/web/test/hygiene.test.ts`: the CSP case now requires `'self'` in `connect-src` so the runtime deployment read cannot be blocked again.
 - `apps/web/test/overview.test.tsx`: two new cases assert the banned jargon is absent from the visible Home text when disconnected and when setup is finished (15 tests; the other 13 unchanged).
 - `apps/web/test/shell.test.tsx`: NAV now lists Home, Loans, Setup,
   Diagnostics, Readiness, Privacy details; a new case asserts exactly two
@@ -133,9 +208,12 @@ the measured widths above.
 | `pnpm licence-check` | not rerun in this step; no dependency changed. |
 | `node scripts/check-web-bundle.mjs` | `bundle check passed`. Entry chunk 637,844 bytes (budget 696,320), async 139,736, all js 777,580 (budget 921,600), CSS 55,965 (budget 61,440), html 1,279 (budget 4,096), exactly four woff2 faces. |
 | `cd apps/web && pnpm build` | succeeded; the emitted chunk sizes and the four woff2 faces are the ones listed by the bundle check above. |
+| `node scripts/verify-deployment.mjs ... --out docs/evidence/phase-14c-verify.md` | exit 0; `ALL CHECKS PASSED` (11 PASS, read-only). |
+| `node scripts/write-deployment-config.mjs --input docs/evidence/phase-06-owner-deploy.json` | exit 0 after the two parsing fixes; wrote `apps/web/public/deployment.json` with the settlement address, block 10877452 and the two chain-read token entries. |
 
 ## NOT BUILT
 
+- No live loan: with no wallet, discovery reads "not read yet" and no on-chain loan is listed. The two-party run is PENDING in `docs/evidence/phase-14-owner-checklist.md`.
 - No connected-state visual check. There is no wallet in this environment, so
   the teal pill, the amber pill, the red mismatch pill and the mismatch banner
   are tested as component states and in static CSS, not observed on screen.

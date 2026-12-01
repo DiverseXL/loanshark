@@ -42,9 +42,11 @@ rejected for this phase.
    `noPropertyAccessFromIndexSignature`).
 4. **Content security policy in a meta tag**: `default-src 'self'`,
    `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`,
-   `font-src 'self'`, `connect-src` limited to `https://api-testnet.qore.host`
-   and `https://evm-testnet.qore.host`, `object-src 'none'`, `base-uri 'none'`,
-   `form-action 'none'`. No analytics, no remote fonts, no third-party script.
+   `font-src 'self'`, `connect-src` limited to `'self'` (the runtime
+   `/deployment.json` read, added in Step 14c), `https://api-testnet.qore.host`
+   and `https://evm-testnet.qore.host` plus the loopback relay, `object-src
+   'none'`, `base-uri 'none'`, `form-action 'none'`. No analytics, no remote
+   fonts, no third-party script.
    Limitations: a meta tag cannot enforce `frame-ancestors`, so clickjacking
    protection needs a response header at whatever host serves the build; Vite's
    development server injects the React refresh preamble as an inline script and
