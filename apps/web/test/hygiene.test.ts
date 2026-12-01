@@ -237,7 +237,7 @@ describe("static asset policy", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
-  it("limits connect-src to the REST host, the EVM host and the loopback relay", () => {
+  it("limits connect-src to this origin, the REST host, the EVM host and the relay", () => {
     const connect = /connect-src ([^;]+)/.exec(csp)?.[1] ?? "";
     expect(
       connect
@@ -246,6 +246,7 @@ describe("static asset policy", () => {
         .sort(),
     ).toEqual(
       [
+        "'self'",
         "https://api-testnet.qore.host",
         "https://evm-testnet.qore.host",
         "http://127.0.0.1:8787",

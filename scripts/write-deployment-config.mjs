@@ -43,6 +43,34 @@ const readArg = (name, fallback = null) => {
 
 const isAddress = (value) => typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value);
 
+// The deploy panel records the EVM chain id as a hex quantity ("0x2648").
+// Accept a plain integer or decimal string too.
+const toChainId = (value) => {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return value;
+  if (typeof value === "string") {
+    if (/^0x[0-9a-fA-F]+$/.test(value)) {
+      const parsed = Number.parseInt(value, 16);
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    }
+    if (/^[0-9]+$/.test(value)) {
+      const parsed = Number.parseInt(value, 10);
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    }
+  }
+  return null;
+};
+
+// The deploy panel records a block number as a hex quantity ("0xa5fa0c").
+// Accept a plain integer too, and refuse anything else rather than guessing.
+const toBlockNumber = (value) => {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return value;
+  if (typeof value === "string" && /^0x[0-9a-fA-F]+$/.test(value)) {
+    const parsed = Number.parseInt(value, 16);
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+  }
+  return null;
+};
+
 const inputPath = readArg("--input");
 const rpc = readArg("--rpc", "https://evm-testnet.qore.host");
 const outPath = readArg("--out", join(repoRoot, "apps", "web", "public", "deployment.json"));
@@ -55,14 +83,15 @@ if (inputPath === null) {
 }
 
 const panel = JSON.parse(readFileSync(resolve(inputPath), "utf8"));
-const evmChainId = panel?.chainIds?.evm;
+const rawEvmChainId = panel?.chainIds?.evm;
+const evmChainId = toChainId(rawEvmChainId);
 const account = panel?.account;
 const testUsd = panel?.deployed?.testUsd;
 const settlement = panel?.deployed?.loanSettlement;
 
 if (evmChainId !== EXPECTED_CHAIN_ID) {
   console.error(
-    `Refusing to write: the panel reports EVM chain ${JSON.stringify(evmChainId)}, expected ${EXPECTED_CHAIN_ID}.`,
+    `Refusing to write: the panel reports EVM chain ${JSON.stringify(rawEvmChainId)}, expected ${EXPECTED_CHAIN_ID}.`,
   );
   process.exit(1);
 }
@@ -152,17 +181,14 @@ const main = async () => {
     }
   }
 
-  const settlementBlock = blockNumbers.settlement;
+  const settlementBlock = toBlockNumber(blockNumbers.settlement);
   const config = {
     format: "loanshark-deployment-config-v1",
     chainId: EXPECTED_CHAIN_ID,
     settlement,
     // Discovery starts at the settlement deployment block (ADR-0022). A null
     // value means the dashboard reports UNKNOWN instead of scanning from zero.
-    deploymentBlock:
-      typeof settlementBlock === "number" && Number.isInteger(settlementBlock)
-        ? settlementBlock
-        : null,
+    deploymentBlock: settlementBlock,
     tokens: [
       { label: testToken.label, address: testUsd, decimals: testToken.decimals },
       { label: fusdToken.label, address: FUSD, decimals: fusdToken.decimals },

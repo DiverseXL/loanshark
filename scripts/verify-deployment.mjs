@@ -300,7 +300,7 @@ const main = async () => {
     `Run at ${new Date().toISOString()}.`,
     "",
     ...(note === null ? [] : [`Note supplied by the caller: ${note}`, ""]),
-    "This file was written by `scripts/verify-deployment.mjs`. The script performs only `eth_chainId`, `eth_getCode` and `eth_call`. It has no transaction path and never requested a key. A filled file is OWNER-SUPPLIED evidence: the assistant did not run it against a deployment.",
+    "This file was written by `scripts/verify-deployment.mjs`. The script performs only `eth_chainId`, `eth_getCode` and `eth_call`. It has no transaction path and never requested a key. The caller note above names who ran it: a run made by the owner is OWNER-SUPPLIED, and a run made by the assistant is a read-only verification by this repository.",
     "",
     `- RPC: \`${rpc}\``,
     `- Manifest source commit: \`${manifest.sourceCommit}\``,

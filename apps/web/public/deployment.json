@@ -1,13 +1,29 @@
 {
   "format": "loanshark-deployment-config-v1",
   "chainId": 9800,
-  "settlement": null,
-  "deploymentBlock": null,
+  "settlement": "0x3f6ae4e13f7af75a849d39c94f663f3ddf6c921c",
+  "deploymentBlock": 10877452,
   "tokens": [
     {
-      "label": "fUSD (fest)",
+      "label": "tUSD",
+      "address": "0x36fa33c5b4ee1642250da49243b87112faec6493",
+      "decimals": 6
+    },
+    {
+      "label": "fUSD",
       "address": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
       "decimals": 6
     }
-  ]
+  ],
+  "blockNumbers": {
+    "lane": "0xa5f9d2",
+    "testusd": "0xa5f9f3",
+    "settlement": "0xa5fa0c",
+    "mint": "0xa5fa20"
+  },
+  "writtenFrom": {
+    "panelAccount": "0xBDbE07400e9E07B4E0BBf795bC7ecd4E6028882c",
+    "verifierReport": ".tmp/phase-11-verify.md",
+    "rpc": "https://evm-testnet.qore.host"
+  }
 }
