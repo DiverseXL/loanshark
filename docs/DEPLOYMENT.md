@@ -238,10 +238,12 @@ deployment.
 The relay is local-only by design (ADR-0017). Hosting it is not part of this
 step and none of the following exists:
 
-1. **A CORS origin allowlist for the hosted app.** `apps/api` currently allows
-   only `http://localhost:5173` and `http://127.0.0.1:5173`
-   (`allowedOrigins` in `RelayServer`), and checks `Host`. A hosted copy needs
-   its own origin added, server-side.
+1. **A CORS origin allowlist for the hosted app.** `apps/api` allows the four
+   loopback origins this repository serves the app from, `LOOPBACK_APP_ORIGINS`
+   in `RelayServer`: `http://localhost:5173` and `http://127.0.0.1:5173` (Vite dev
+   server) and `http://localhost:4173` and `http://127.0.0.1:4173` (the `vite
+   preview` build the owner checklists use). It also checks `Host`. A hosted copy
+   needs its own origin added, server-side.
 2. **A non-loopback bind.** `scripts/run-relay.mjs` calls
    `server.listen(port, "127.0.0.1")`. A deployed relay needs a real bind
    address, TLS, and an abuse story for an endpoint that authenticates nobody.
