@@ -18,8 +18,10 @@ import type { ReactNode } from "react";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
 import type { NegotiationDeps } from "../negotiation/session.js";
 import { loanHref } from "../router.js";
+import { HostedRelayNotice } from "./HostedRelayNotice.js";
 import { NotConnectedCard } from "./NotConnectedCard.js";
 import { ReadErrorNotice } from "./ReadErrorNotice.js";
+import { relayUnavailableOnHostedCopy } from "./hosted.js";
 import { SetupWizard } from "./SetupWizard.js";
 import type { DealsState } from "./useDeals.js";
 
@@ -130,6 +132,9 @@ export function Overview({
   accountMismatch = false,
 }: OverviewProps) {
   const { data, loading, refreshError, stale, refresh } = state;
+  // A hosted copy cannot reach the loopback relay, so it says that rather than
+  // a generic read error that suggests the network is at fault.
+  const hostedRelay = relayUnavailableOnHostedCopy({ relayNote: data?.relayNote ?? null });
   const [wizardCompleted, setWizardCompleted] = useState(false);
 
   // Check whether setup is complete
@@ -221,9 +226,13 @@ export function Overview({
         </div>
       )}
 
-      {/* Network read error notice */}
-      {refreshError !== null && (
-        <ReadErrorNotice reason={refreshError} onRetry={refresh} busy={loading} />
+      {/* Network read error notice, or the hosted-copy relay limitation */}
+      {hostedRelay ? (
+        <HostedRelayNotice />
+      ) : (
+        refreshError !== null && (
+          <ReadErrorNotice reason={refreshError} onRetry={refresh} busy={loading} />
+        )
       )}
 
       <div className="dash-row">

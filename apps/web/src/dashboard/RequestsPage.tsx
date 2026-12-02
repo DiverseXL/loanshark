@@ -9,6 +9,8 @@ import { BorrowerArea } from "../negotiation/BorrowerArea.js";
 import type { DeploymentConfig } from "../negotiation/deployment.js";
 import { LenderArea } from "../negotiation/LenderArea.js";
 import type { NegotiationDeps } from "../negotiation/session.js";
+import { HostedRelayNotice } from "./HostedRelayNotice.js";
+import { relayUnavailableOnHostedCopy } from "./hosted.js";
 import { ReadErrorNotice } from "./ReadErrorNotice.js";
 import type { DealsState } from "./useDeals.js";
 
@@ -65,6 +67,11 @@ export function RequestsPage({
 }: RequestsPageProps) {
   const [panel, setPanel] = useState<"none" | "new" | "inbox">("none");
   const deals = state.data?.deals ?? [];
+  // A hosted copy cannot reach the loopback relay, so say so instead of
+  // showing a read failure that suggests the network is at fault.
+  const hostedRelay = relayUnavailableOnHostedCopy({
+    relayNote: state.data?.relayNote ?? null,
+  });
   const negotiations = deals.filter((deal) => !deal.onChain);
   const received = negotiations.filter((deal) => deal.negotiation?.direction === "received");
   const sent = negotiations.filter((deal) => deal.negotiation?.direction === "sent");
@@ -139,12 +146,16 @@ export function RequestsPage({
         </p>
       ) : (
         <>
-          {state.refreshError !== null && (
-            <ReadErrorNotice
-              reason={state.refreshError}
-              onRetry={state.refresh}
-              busy={state.loading}
-            />
+          {hostedRelay ? (
+            <HostedRelayNotice />
+          ) : (
+            state.refreshError !== null && (
+              <ReadErrorNotice
+                reason={state.refreshError}
+                onRetry={state.refresh}
+                busy={state.loading}
+              />
+            )
           )}
           <section className="card" aria-labelledby="received-heading">
             <h2 id="received-heading">Received</h2>
