@@ -46,7 +46,11 @@ export class RelayClient {
   constructor(config: RelayClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.customHeaderValue = config.customHeaderValue ?? "1";
-    this.fetchFn = config.fetchFn ?? fetch;
+    // The browser's fetch throws "Illegal invocation" when its receiver is not
+    // the global object, and this class calls it as `this.fetchFn(...)`. Node's
+    // fetch tolerates that, which is why only a browser hits this. Bind the
+    // default so the receiver is always the global object.
+    this.fetchFn = (config.fetchFn ?? fetch).bind(globalThis);
   }
 
   private async requestJson<T>(

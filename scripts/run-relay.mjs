@@ -7,7 +7,7 @@
 // Usage: node scripts/run-relay.mjs [--file path/to/relay.jsonl]
 //        pnpm relay
 
-import { MemoryRelayStorage, RelayServer } from "@loanshark/api";
+import { LOOPBACK_APP_ORIGINS, MemoryRelayStorage, RelayServer } from "@loanshark/api";
 
 const args = process.argv.slice(2);
 const fileIndex = args.indexOf("--file");
@@ -17,7 +17,10 @@ const port = Number(process.env["PORT"] ?? 8787);
 const server = new RelayServer({
   storage: new MemoryRelayStorage(file),
   allowedHosts: ["localhost", "127.0.0.1", "localhost:5173", "127.0.0.1:5173"],
-  allowedOrigins: ["http://localhost:5173", "http://127.0.0.1:5173"],
+  // Dev server (5173) and the production preview the checklists use (4173).
+  // A page on any other origin gets a 403 with no CORS header, which the
+  // browser shows as "Failed to fetch".
+  allowedOrigins: [...LOOPBACK_APP_ORIGINS],
   rateLimitMax: 200,
   logFn: (line) => {
     // Method, path, status and duration only. Never a body.

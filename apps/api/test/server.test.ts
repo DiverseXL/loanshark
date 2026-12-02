@@ -6,7 +6,7 @@
 
 import { request as httpRequest } from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { RelayServer } from "../src/server.js";
+import { LOOPBACK_APP_ORIGINS, RelayServer } from "../src/server.js";
 import { MemoryRelayStorage } from "../src/storage.js";
 import type { EnvelopeRecordInput } from "../src/types.js";
 
@@ -25,7 +25,8 @@ describe("apps/api relay server", () => {
     server = new RelayServer({
       storage: new MemoryRelayStorage(),
       allowedHosts: ["localhost", "127.0.0.1"],
-      allowedOrigins: ["http://localhost:5173", "http://127.0.0.1:5173"],
+      // The same allowlist `scripts/run-relay.mjs` passes.
+      allowedOrigins: [...LOOPBACK_APP_ORIGINS],
       rateLimitMax: 50,
       logFn: (line) => logs.push(line),
     });
@@ -133,6 +134,26 @@ describe("apps/api relay server", () => {
       headers: { Origin: "https://evil.attacker.com" },
     });
     expect(badCors.status).toBe(403);
+  });
+
+  // Regression: the owner checklists serve the app with `vite preview` on port
+  // 4173, so an allowlist that names only the dev server (5173) makes every
+  // relay request fail as a bare "Failed to fetch" in the browser.
+  it("accepts both loopback app origins, dev 5173 and preview 4173", async () => {
+    for (const origin of LOOPBACK_APP_ORIGINS) {
+      const res = await request("/v1/inbox/" + VALID_RECIPIENT_W, {
+        headers: { Origin: origin },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("access-control-allow-origin")).toBe(origin);
+    }
+
+    const preflight = await request("/v1/envelopes", {
+      method: "OPTIONS",
+      headers: { Origin: "http://localhost:4173" },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe("http://localhost:4173");
   });
 
   it("enforces Host allowlist and rejects unknown Host headers", async () => {

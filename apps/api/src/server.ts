@@ -22,6 +22,18 @@ const BYTES32_0X_PATTERN = /^0x[0-9a-f]{64}$/;
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const DECIMAL_PATTERN = /^(0|[1-9][0-9]*)$/;
 
+// The loopback origins this repository serves the app from: the Vite dev server
+// (5173) and the production preview the owner checklists use (4173). Both are
+// loopback origins and the relay is loopback-only (ADR-0017). A page served from
+// any other origin is refused, and the browser then reports a bare
+// "Failed to fetch" because the 403 carries no CORS header.
+export const LOOPBACK_APP_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+] as const;
+
 export interface RelayServerOptions {
   storage?: RelayStorage | undefined;
   port?: number | undefined;
@@ -70,9 +82,7 @@ export class RelayServer {
         (h) => h.toLowerCase(),
       ),
     );
-    this.allowedOrigins = new Set(
-      options.allowedOrigins ?? ["http://localhost:5173", "http://127.0.0.1:5173"],
-    );
+    this.allowedOrigins = new Set(options.allowedOrigins ?? LOOPBACK_APP_ORIGINS);
     this.rateLimitMax = options.rateLimitMax ?? 200;
     this.rateLimitWindowMs = options.rateLimitWindowMs ?? 60_000;
     this.logFn = options.logFn;

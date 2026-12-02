@@ -184,6 +184,34 @@ describe("packages/relay-client (MOCK relay and MOCK account client)", () => {
     expect(getEnvRes.value.id).toBe(envelopeId);
   });
 
+  it("calls the default fetch on the global object, as a browser requires", async () => {
+    // Regression: the client used to call `this.fetchFn(...)`, so the receiver was
+    // the client instance. Chrome's fetch refuses that with "Illegal invocation";
+    // Node's fetch accepts it, so this stand-in enforces the browser rule.
+    const original = globalThis.fetch;
+    let receiver: unknown = null;
+    globalThis.fetch = function (this: unknown) {
+      receiver = this;
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    } as typeof fetch;
+    try {
+      const defaultFetchClient = new RelayClient({ baseUrl: "http://127.0.0.1:9" });
+      const result = await defaultFetchClient.getInbox("qor1testaddress");
+      expect(result.ok).toBe(true);
+      expect(receiver).toBe(globalThis);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("hostile relay: swapped envelope ciphertext is refused with typed error, never data", async () => {
     const borrowerW = generateSealAccount({ chainId: CHAIN_ID }).identity;
     const borrowerE = generateSealAccount({ chainId: CHAIN_ID }).identity;
