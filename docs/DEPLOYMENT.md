@@ -28,8 +28,10 @@ The narrower form builds only the web app and whatever it needs:
 pnpm --filter @loanshark/web build
 ```
 
-That command runs the app's `prebuild`, which builds the ten workspace packages
-listed there, then `tsc -p tsconfig.json --noEmit` and `vite build`.
+That command runs the app's `prebuild`, which builds every workspace package the
+app depends on, in dependency order (`pnpm --filter "@loanshark/web^..." build`),
+then `tsc -p tsconfig.json --noEmit` and `vite build`. A package added to the
+app's dependencies is built automatically; there is no list to keep in sync.
 
 Either way the output is **`apps/web/dist`**. Upload that directory. It contains
 `index.html`, `assets/` (hashed JavaScript, CSS and font files) and
