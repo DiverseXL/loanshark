@@ -182,7 +182,17 @@ Consequences for hosting:
 
 ## Vercel
 
-`vercel.json` at the repository root holds the build wiring:
+Vercel reads `vercel.json` from the project's **Root Directory**, and
+`outputDirectory` is relative to that directory. The same build wiring therefore
+exists twice, for the two possible Root Directory settings:
+
+| Root Directory | Config Vercel reads | `outputDirectory` |
+| --- | --- | --- |
+| repository root | `vercel.json` | `apps/web/dist` |
+| `apps/web` | `apps/web/vercel.json` | `dist` |
+
+Both files set `framework: null` ("Other"), the frozen-lockfile install, the web
+build command and the three headers:
 
 ```json
 {
@@ -190,7 +200,7 @@ Consequences for hosting:
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @loanshark/web build",
-  "outputDirectory": "apps/web/dist",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",
@@ -204,13 +214,17 @@ Consequences for hosting:
 }
 ```
 
-The field names and the `framework: null` ("Other") value are from Vercel's own
-`vercel.json` reference, read on 2026-12-01. Notes:
+The field names and the `framework: null` value are from Vercel's own
+`vercel.json` reference. Notes:
 
-- **Root Directory must stay the repository root.** The build command needs the
-  workspace, so pointing Vercel at `apps/web` would fail to resolve
-  `@loanshark/*` packages. `outputDirectory` is relative to the root, hence
-  `apps/web/dist`.
+- **Match the output path to the Root Directory.** A project whose Root
+  Directory is `apps/web` must use `dist`, not `apps/web/dist`: the latter
+  resolves to `apps/web/dist` inside the `apps/web` root, a doubled directory,
+  and Vercel fails with `STATIC_BUILD_NO_OUT_DIR`. This repository's deployed project uses
+  `apps/web`, hence `apps/web/vercel.json`; the root file covers a project rooted
+  at the repository.
+- The build command works from either directory because pnpm resolves the
+  workspace root and runs the script in `apps/web`.
 - `framework: null` stops Vercel applying a Vite preset that would expect the
   build output at a root-level `dist`.
 - `headers` adds `X-Frame-Options: DENY` for the `frame-ancestors` gap above.
